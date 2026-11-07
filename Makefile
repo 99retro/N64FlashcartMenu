@@ -246,4 +246,4 @@ endif
 
 -include $(DEPS)
 
-$(BUILD_DIR)/boot/ra_agent_blob.o: $(RA_AGENT_BIN)
+$(BUILD_DIR)/boot/ra_agent_blob.o: $(RA_AGENT_CART_BIN) $(RA_AGENT_RAM_BIN)

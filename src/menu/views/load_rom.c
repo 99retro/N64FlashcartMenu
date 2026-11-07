@@ -968,7 +968,11 @@ static void load (menu_t *menu) {
     if (rom_size > 0) {
         menu->boot_params->rom_size = (uint32_t) (rom_size);
     }
-    if (menu->settings.ra_mirror_enabled && is_memory_expanded() && flashcart_has_feature(FLASHCART_FEATURE_64DD) /* only the SC64 emulates the 64DD */ && rom_size > 0 && rom_size <= RA_MIRROR_BASE) {
+    if (flashcart_has_feature(FLASHCART_FEATURE_64DD)) {
+        ra_mirror_diag(menu->settings.ra_mirror_enabled, is_memory_expanded(), rom_size);
+    }
+    debugf("RA mirror: enabled=%d expanded=%d sc64=%d rom_size=%lld\n", menu->settings.ra_mirror_enabled, is_memory_expanded(), flashcart_has_feature(FLASHCART_FEATURE_64DD), rom_size);
+    if (menu->settings.ra_mirror_enabled && flashcart_has_feature(FLASHCART_FEATURE_64DD) /* only the SC64 emulates the 64DD */ && rom_size > 0 && rom_size <= RA_MIRROR_BASE) {
         if (ra_mirror_prepare((uint32_t) (rom_size))) {
             menu->boot_params->ra_mirror = true;
             debugf("RA mirror agent armed (rom_size=%lld)\n", rom_size);

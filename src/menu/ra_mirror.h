@@ -15,4 +15,10 @@
  */
 bool ra_mirror_prepare (uint32_t rom_size);
 
+/**
+ * @brief Write a diagnostic record ("SC64RADG" + flags) at RA_MIRROR_BASE so the PC can see
+ *        which precondition failed. Always safe to call on an SC64.
+ */
+void ra_mirror_diag (uint32_t enabled, uint32_t expanded, int64_t rom_size);
+
 #endif /* RA_MIRROR_H__ */

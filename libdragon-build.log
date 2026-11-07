@@ -1,0 +1,598 @@
+    [INSTALL] n64.mk
+'n64.mk' -> '/w/.n64inst/include/n64.mk'
+make[1]: Entering directory '/w/libdragon/tools'
+make[1]: Entering directory '/w/libdragon/tests'
+make[1]: Entering directory '/w/libdragon/examples'
+make -C audioplayer clean
+make -C biosensortest clean
+make -C brew-volley clean
+make -C controllertest clean
+make -C cpakdemo clean
+make -C cpptest clean
+make -C ctest clean
+make -C customfont clean
+make -C eepromfstest clean
+make -C fontdemo clean
+make[2]: Entering directory '/w/libdragon/examples/brew-volley'
+make[2]: Entering directory '/w/libdragon/examples/audioplayer'
+make[2]: Entering directory '/w/libdragon/examples/cpakdemo'
+make[2]: Entering directory '/w/libdragon/examples/controllertest'
+make[2]: Entering directory '/w/libdragon/examples/biosensortest'
+make[2]: Entering directory '/w/libdragon/examples/customfont'
+make[2]: Entering directory '/w/libdragon/examples/ctest'
+make[2]: Entering directory '/w/libdragon/examples/cpptest'
+make[2]: Entering directory '/w/libdragon/examples/eepromfstest'
+make[2]: Entering directory '/w/libdragon/examples/fontdemo'
+make[2]: Leaving directory '/w/libdragon/examples/audioplayer'
+make[2]: Leaving directory '/w/libdragon/examples/cpptest'
+make[2]: Leaving directory '/w/libdragon/examples/brew-volley'
+make[2]: Leaving directory '/w/libdragon/examples/controllertest'
+make[2]: Leaving directory '/w/libdragon/examples/cpakdemo'
+make -C fontgallery clean
+make[2]: Leaving directory '/w/libdragon/examples/biosensortest'
+make -C gldemo clean
+make[2]: Leaving directory '/w/libdragon/examples/customfont'
+make[2]: Leaving directory '/w/libdragon/examples/eepromfstest'
+make -C helloworld clean
+make[2]: Leaving directory '/w/libdragon/examples/ctest'
+make -C joypadtest clean
+make -C loadspritefromsd clean
+make[2]: Entering directory '/w/libdragon/examples/gldemo'
+make[2]: Entering directory '/w/libdragon/examples/fontgallery'
+make -C lossysprite clean
+make[2]: Entering directory '/w/libdragon/examples/helloworld'
+Using N64_INST=/w/.n64inst
+make[2]: Entering directory '/w/libdragon/examples/loadspritefromsd'
+make[2]: Leaving directory '/w/libdragon/examples/fontdemo'
+make[2]: Entering directory '/w/libdragon/examples/joypadtest'
+make -C meshviewer clean
+make[2]: Entering directory '/w/libdragon/examples/lossysprite'
+make[2]: Entering directory '/w/libdragon/examples/meshviewer'
+make -C mghello clean
+make -C micro-ui clean
+make[2]: Leaving directory '/w/libdragon/examples/gldemo'
+make[2]: Leaving directory '/w/libdragon/examples/fontgallery'
+make -C mixertest clean
+make -C ovldemo clean
+make[2]: Leaving directory '/w/libdragon/examples/loadspritefromsd'
+make -C overlays clean
+make[2]: Entering directory '/w/libdragon/examples/mghello'
+make[2]: Entering directory '/w/libdragon/examples/micro-ui'
+make[2]: Entering directory '/w/libdragon/examples/ovldemo'
+make[2]: Leaving directory '/w/libdragon/examples/joypadtest'
+make -C pixelshader clean
+make[2]: Entering directory '/w/libdragon/examples/mixertest'
+make[2]: Leaving directory '/w/libdragon/examples/lossysprite'
+make -C rdpqdemo clean
+make[2]: Entering directory '/w/libdragon/examples/overlays'
+make -C actor clean
+make[2]: Leaving directory '/w/libdragon/examples/meshviewer'
+make -C rspqdemo clean
+make[2]: Leaving directory '/w/libdragon/examples/helloworld'
+make -C rtctest clean
+make[2]: Entering directory '/w/libdragon/examples/pixelshader'
+make[2]: Entering directory '/w/libdragon/examples/rdpqdemo'
+make[2]: Leaving directory '/w/libdragon/examples/ovldemo'
+make[2]: Leaving directory '/w/libdragon/examples/mghello'
+make[2]: Entering directory '/w/libdragon/examples/rspqdemo'
+make -C savedoodle clean
+make[2]: Entering directory '/w/libdragon/examples/rtctest'
+make[2]: Leaving directory '/w/libdragon/examples/micro-ui'
+make[2]: Leaving directory '/w/libdragon/examples/mixertest'
+make -C spriteanim clean
+make -C test clean
+make[3]: Entering directory '/w/libdragon/examples/overlays/actor'
+make[2]: Entering directory '/w/libdragon/examples/savedoodle'
+make[2]: Leaving directory '/w/libdragon/examples/rdpqdemo'
+make -C timers clean
+make[2]: Entering directory '/w/libdragon/examples/spriteanim'
+make[2]: Leaving directory '/w/libdragon/examples/pixelshader'
+make -C videoplayer clean
+make[2]: Entering directory '/w/libdragon/examples/test'
+make[2]: Leaving directory '/w/libdragon/examples/rtctest'
+make -C vifx clean
+make[2]: Entering directory '/w/libdragon/examples/timers'
+make[2]: Leaving directory '/w/libdragon/examples/rspqdemo'
+make -C vtest clean
+make[2]: Entering directory '/w/libdragon/examples/videoplayer'
+make[3]: Leaving directory '/w/libdragon/examples/overlays/actor'
+make -C scene clean
+make[2]: Leaving directory '/w/libdragon/examples/spriteanim'
+make[2]: Entering directory '/w/libdragon/examples/vifx'
+make[2]: Entering directory '/w/libdragon/examples/vtest'
+make[2]: Leaving directory '/w/libdragon/examples/savedoodle'
+make[2]: Leaving directory '/w/libdragon/examples/videoplayer'
+make[2]: Leaving directory '/w/libdragon/examples/timers'
+make[3]: Entering directory '/w/libdragon/examples/overlays/scene'
+make[2]: Leaving directory '/w/libdragon/examples/test'
+make[1]: Leaving directory '/w/libdragon/tools'
+make[2]: Leaving directory '/w/libdragon/examples/vifx'
+make[2]: Leaving directory '/w/libdragon/examples/vtest'
+make[3]: Leaving directory '/w/libdragon/examples/overlays/scene'
+make[2]: Leaving directory '/w/libdragon/examples/overlays'
+make[1]: Leaving directory '/w/libdragon/examples'
+make[2]: Entering directory '/w/libdragon/tests/h264decoder_host'
+    [CLEAN] build
+make[2]: Leaving directory '/w/libdragon/tests/h264decoder_host'
+make[1]: Leaving directory '/w/libdragon/tests'
+    [CC] src/scratch.c
+    [CC] src/profile.c
+    [CC] src/vaddr64.c
+    [CC] src/n64sys.c
+    [CC] src/backtrace.c
+    [CC] src/accounting.c
+    [AS] src/mi_memset.S
+    [CC] src/interrupt.c
+    [CC] src/symtable.c
+    [AS] src/inthandler.S
+    [CC] src/dir.c
+    [AS] src/entrypoint.S
+    [CC] src/entropy.c
+    [CC] src/rand.c
+    [CC] src/utils.c
+    [CC] src/debug.c
+    [CXX] src/debugcpp.cpp
+    [CC] src/usb.c
+    [CC] src/libcart/cart.c
+    [CC] src/fatfs/ff.c
+    [CC] src/fatfs/ffunicode.c
+    [CC] src/fat.c
+    [CC] src/rompak.c
+    [CC] src/dragonfs.c
+    [CC] src/audio.c
+    [CC] src/vi.c
+    [CC] src/eia608.c
+    [CC] src/display.c
+    [CC] src/surface.c
+    [CC] src/console.c
+    [CC] src/asset.c
+    [CC] src/pifile.c
+    [CC] src/ed64x.c
+    [CC] src/ed64.c
+    [CC] src/rtc.c
+    [CC] src/rtc_internal.c
+    [CC] src/graphics.c
+    [CC] src/rdp.c
+    [CC] src/rsp.c
+    [RSP] src/rsp_crash.S
+    [CC] src/inspector.c
+    [CC] src/sprite.c
+    [CC] src/lspr3.c
+    [CC] src/lspr1.c
+    [RSP] src/rsp_lspr1.S
+    [CC] src/dma.c
+    [CC] src/timer.c
+    [CC] src/exception.c
+      text       data        bss      total filename
+       448          4          0        452 build/rsp_crash.elf
+    [CC] src/do_ctors.c
+    [CC] src/dlfcn.c
+    [CC] src/hashtable.c
+      text       data        bss      total filename
+      1176        704       1280       3160 build/rsp_lspr1.elf
+    [CC] src/string_hash.c
+    [CC] src/model64.c
+    [CC] src/a3d.c
+    [CC] src/sram.c
+    [CC] src/flashram.c
+    [CC] src/ucontext.c
+    [AS] src/ucontext_asm.S
+    [CC] src/coroutine.c
+    [CC] src/kernel/kernel.c
+    [CC] src/kernel/cthreads.c
+    [CC] src/kernel/ktls.c
+    [CC] src/kernel/kqueue.c
+    [CC] src/kernel/ksemaphore.c
+    [CC] src/kernel/kirq.c
+    [CC] src/audio/mixer.c
+    [CC] src/audio/samplebuffer.c
+    [RSP] src/audio/rsp_mixer.S
+    [CC] src/audio/wav64.c
+    [CC] src/audio/xm64.c
+    [CC] src/audio/libxm/play.c
+    [CC] src/audio/libxm/context.c
+    [CC] src/audio/libxm/load.c
+    [CC] src/audio/ym64.c
+    [CC] src/audio/ay8910.c
+    [CC] src/audio/sf64.c
+      text       data        bss      total filename
+      3912       1072       2936       7920 build/audio/rsp_mixer.elf
+    [CC] src/audio/sf64_synth.c
+    [CC] src/audio/sf64_midi.c
+    [CC] src/audio/mid64.c
+    [CC] src/audio/wav64_vadpcm.c
+    [CC] src/audio/wav64_opus.c
+    [CC] src/audio/libopus.c
+    [RSP] src/audio/rsp_opus_dsp.S
+    [CC] src/audio/libopus_rsp.c
+    [RSP] src/audio/rsp_opus_imdct.S
+    [RSP] src/audio/rsp_opus_fft_prerot.S
+    [RSP] src/audio/rsp_opus_fft_bfly2.S
+    [RSP] src/audio/rsp_opus_fft_bfly3.S
+    [RSP] src/audio/rsp_opus_fft_bfly4m1.S
+    [RSP] src/audio/rsp_opus_fft_bfly4.S
+    [RSP] src/audio/rsp_opus_fft_bfly5.S
+    [RSP] src/audio/rsp_opus_fft_postrot.S
+      text       data        bss      total filename
+      3128        864          0       3992 build/audio/rsp_opus_dsp.elf
+      text       data        bss      total filename
+       848          4          0        852 build/audio/rsp_opus_fft_prerot.elf
+      text       data        bss      total filename
+      2880        640          0       3520 build/audio/rsp_opus_imdct.elf
+      text       data        bss      total filename
+       236          4          0        240 build/audio/rsp_opus_fft_bfly2.elf
+    [CC] src/audio/wav64_ulc.c
+    [AS] src/bb/skc.S
+    [RSP] src/audio/rsp_ulc.S
+    [CC] src/bb/nand.c
+    [CC] src/bb/bbfs.c
+      text       data        bss      total filename
+       592          4          0        596 build/audio/rsp_opus_fft_bfly3.elf
+      text       data        bss      total filename
+       240          4          0        244 build/audio/rsp_opus_fft_bfly4m1.elf
+    [CC] src/bb/bb_rtc.c
+    [CC] src/joybus/bio_sensor.c
+    [CC] src/dd/dd.c
+      text       data        bss      total filename
+       760          4          0        764 build/audio/rsp_opus_fft_bfly5.elf
+      text       data        bss      total filename
+       568          4          0        572 build/audio/rsp_opus_fft_bfly4.elf
+    [CC] src/joybus/controller.c
+      text       data        bss      total filename
+       508          4          0        512 build/audio/rsp_opus_fft_postrot.elf
+    [CC] src/joybus/cpak.c
+    [CC] src/joybus/cpakfs.c
+    [CC] src/joybus/cpakfs_path.c
+      text       data        bss      total filename
+      4072        976       3072       8120 build/audio/rsp_ulc.elf
+    [CC] src/joybus/cpakfs_fsck.c
+    [CC] src/joybus/eeprom.c
+    [CC] src/joybus/eepromfs.c
+    [CC] src/joybus/joybus_accessory.c
+    [CC] src/joybus/joybus_rtc.c
+    [CC] src/joybus/joybus.c
+    [CC] src/joybus/joypad_accessory.c
+    [CC] src/joybus/joyframe.c
+    [CC] src/joybus/joypad.c
+    [CC] src/joybus/mempak.c
+    [CC] src/joybus/pixelfx.c
+    [CC] src/joybus/tpak.c
+    [CC] src/GL/gl.c
+    [CC] src/GL/lighting.c
+    [CC] src/GL/matrix.c
+    [CC] src/GL/primitive.c
+    [CC] src/GL/query.c
+    [CC] src/GL/rendermode.c
+    [CC] src/GL/texture.c
+    [CC] src/GL/array.c
+    [CC] src/GL/pixelrect.c
+    [CC] src/GL/obj_map.c
+    [CC] src/GL/list.c
+    [CC] src/GL/buffer.c
+    [RSP] src/GL/rsp_gl.S
+    [RSP] src/GL/rsp_gl_pipeline.S
+    [CC] src/GL/glu.c
+    [CC] src/GL/cpu_pipeline.c
+    [CC] src/GL/rsp_pipeline.c
+    [CC] src/video/video.c
+    [CC] src/video/video_sync.c
+    [CC] src/video/fmv.c
+    [CC] src/video/mpeg1.c
+    [CC] src/video/yuv.c
+    [RSP] src/video/rsp_yuv.S
+    [RSP] src/video/rsp_mpeg1.S
+      text       data        bss      total filename
+      3948       2056        528       6532 build/GL/rsp_gl.elf
+    [CC] src/video/h264_decoder.c
+    [CC] src/video/h264.c
+    [RSP] src/video/rsph264_intra.S
+    [RSP] src/video/rsph264_inter.S
+      text       data        bss      total filename
+      3988       3104        576       7668 build/GL/rsp_gl_pipeline.elf
+    [CC] src/video/subtitles.c
+      text       data        bss      total filename
+      1496       2464          0       3960 build/video/rsp_yuv.elf
+    [CC] src/rspq/rspq.c
+      text       data        bss      total filename
+      3728       1968          0       5696 build/video/rsp_mpeg1.elf
+    [RSP] src/rspq/rsp_queue.S
+    [CC] src/rspq/rspq_profile.c
+    [RSP] src/rspq/rsp_profile.S
+      text       data        bss      total filename
+      4088       2120       1616       7824 build/video/rsph264_intra.elf
+      text       data        bss      total filename
+      4032       1948       1698       7678 build/video/rsph264_inter.elf
+    [CC] src/rdpq/rdpq.c
+    [RSP] src/rdpq/rsp_rdpq.S
+    [CC] src/rdpq/rdpq_debug.c
+    [CC] src/rdpq/rdpq_tri.c
+      text       data        bss      total filename
+       632        504          0       1136 build/rspq/rsp_queue.elf
+    [CC] src/rdpq/rdpq_rect.c
+[01m[Ksrc/rdpq/rdpq.c:[m[K In function '[01m[K__rdpq_block_run_maybe_rdp[m[K':
+[01m[Ksrc/rdpq/rdpq.c:854:19:[m[K [01;35m[Kwarning: [m[Kunused variable '[01m[Kprev[m[K' [[01;35m[K-Wunused-variable[m[K]
+  854 |   rdpq_tracking_t [01;35m[Kprev[m[K = rdpq_tracking;
+      |                   [01;35m[K^~~~[m[K
+      text       data        bss      total filename
+       632        504          0       1136 build/rspq/rsp_profile.elf
+    [CC] src/rdpq/rdpq_mode.c
+    [CC] src/rdpq/rdpq_mat.c
+    [CC] src/rdpq/rdpq_sprite.c
+    [CC] src/rdpq/rdpq_tex.c
+      text       data        bss      total filename
+      3988       1104        192       5284 build/rdpq/rsp_rdpq.elf
+    [CC] src/rdpq/rdpq_attach.c
+    [CC] src/rdpq/rdpq_font.c
+    [CC] src/rdpq/rdpq_text.c
+    [CC] src/rdpq/rdpq_paragraph.c
+    [CC] src/rdpq/rdpq_xform.c
+    [CC] src/magma/magma_math.c
+    [RSP] src/magma/rsp_magma.S
+    [CC] src/magma/mgfx.c
+    [RSP] src/magma/rsp_magma_clipping.S
+    [RSP] src/magma/rsp_mgfx_env.S
+    [RSP] src/magma/rsp_mgfx.S
+    [CC] src/math/fmath.c
+    [CC] src/math/fgeom.c
+    [CC] src/math/fgeom2d.c
+    [CC] src/compress/lzh5.c
+      text       data        bss      total filename
+      1960       3232        784       5976 build/magma/rsp_magma.elf
+    [CC] src/compress/lz4_dec.c
+    [AS] src/compress/lz4_dec_fast.S
+    [CC] src/compress/ringbuf.c
+    [AS] src/compress/aplib_dec_fast.S
+    [CC] src/compress/aplib_dec.c
+      text       data        bss      total filename
+      2696       3232        784       6712 build/magma/rsp_magma_clipping.elf
+    [AS] src/compress/shrinkler_dec_fast.S
+    [CC] src/compress/shrinkler_dec.c
+    [CC] src/compress/minishrinkler.c
+      text       data        bss      total filename
+      3296       3032        784       7112 build/magma/rsp_mgfx_env.elf
+    [CC] src/system.c
+      text       data        bss      total filename
+      3088       3032        784       6904 build/magma/rsp_mgfx.elf
+make[1]: Entering directory '/w/libdragon/tools'
+    [CC] n64tool.o
+    [CXX] n64metadata.o
+    [CXX] n64sym/n64sym.o
+    [CC] n64sym/n64sym_cppshorten.o
+    [CC] src/magma/magma.c
+    [CC] n64sym/n64sym_huffman.o
+    [CC] common/assetcomp.o
+    [CC] common/lz4_compress.o
+    [CC] common/aplib_compress.o
+    [CXX] common/shrinkler_compress.o
+    [CC] n64sym/n64symdump.o
+    [CC] n64sym/n64sym_shrinkler_host.o
+    [CC] n64elfcompress/n64elfcompress.o
+    [CC] ed64romconfig.o
+    [CXX] audioconv64/audioconv64.o
+    [AR] libdragonsys.a
+    [CXX] audioconv64/conv_wav64.o
+    [CXX] audioconv64/conv_xm64.o
+    [CXX] audioconv64/conv_ym64.o
+    [CXX] audioconv64/conv_sf64.o
+    [CXX] audioconv64/conv_mid64.o
+    [AR] libdragon.a
+    [CC] audioconv64/libvadpcm.o
+    [CC] audioconv64/libopus.o
+    [CC] audioconv64/libsamplerate.o
+    [CC] audioconv64/liblzh5.o
+    [CC] audioconv64/libxm.o
+    [CC] audioconv64/libulc.o
+    [CC] common/binout.o
+    [CXX] videoconv64/videoconv64.o
+    [CXX] videoconv64/vconv_analyze.o
+    [CXX] videoconv64/vconv_encode.o
+    [CXX] videoconv64/vconv_encode_mpeg1.o
+    [CXX] videoconv64/vconv_encode_h264.o
+    [CXX] videoconv64/vconv_audio.o
+    [CXX] videoconv64/vconv_subtitles.o
+    [CXX] videoconv64/vconv_utils.o
+    [CXX] videoconv64/vconv_seek.o
+    [CC] mkdfs/mkdfs.o
+    [CC] dumpdfs/dumpdfs.o
+    [CC] mkasset/mkasset.o
+    [CC] mksprite/mksprite.o
+    [CXX] mksprite/mksprite_h264i.o
+    [CXX] mksprite/mksprite_bc1q.o
+    [CC] mksprite/x264_amalgam.o
+    [CC] mksprite/x264_amalgam2.o
+    [CXX] mkfont/mkfont.o
+    [CC] mkfont/freetype/FreeTypeAmalgam.o
+    [CC] mkfont/plutosvg/plutosvg-amalgam.o
+    [CC] mkmodel/mkmodel.o
+    [CXX] mkmaterial/mkmaterial.o
+    [CXX] mkmaterial/mkmaterial_parse.o
+    [CXX] mkmaterial/mkmaterial_export.o
+    [CC] n64dso/n64dso.o
+    [CC] n64dso/n64dso-msym.o
+    [CC] n64dso/n64dso-extern.o
+    [CC] rdpvalidate/rdpvalidate.o
+    [CXX] mkmaterial/combexpr_cli.o
+    [CC] mkmaterial/combexpr_disasm.o
+    [CXX] cpaktool/cpaktool.o
+    [CXX] cpaktool/cpakcmds.o
+    [CC] cpaktool/cpaklib.o
+    [CXX] cpaktool/cpakwrapper.o
+    [TOOL] n64tool
+    [TOOL] n64metadata
+    [AR] common/assetcomp.a
+    [TOOL] n64symdump
+    [TOOL] n64elfcompress
+    [TOOL] ed64romconfig
+    [TOOL] audioconv64
+    [TOOL] videoconv64
+    [TOOL] mkdfs
+    [TOOL] dumpdfs
+    [TOOL] mkasset
+    [TOOL] mkmodel
+    [TOOL] n64dso
+    [TOOL] n64dso-msym
+    [TOOL] n64dso-extern
+    [TOOL] rdpvalidate
+    [TOOL] n64sym
+    [TOOL] cpaktool
+    [TOOL] combexpr
+    [TOOL] mksprite
+    [TOOL] mkmaterial
+    [TOOL] mkfont
+make[1]: Leaving directory '/w/libdragon/tools'
+    [INSTALL] n64.mk
+make[1]: Entering directory '/w/libdragon/tools'
+removed '/w/.n64inst/include/n64.mk'
+'n64.mk' -> '/w/.n64inst/include/n64.mk'
+make[1]: Leaving directory '/w/libdragon/tools'
+    [INSTALL] libdragon
+'libdragon.a' -> '/w/.n64inst/mips64-elf/lib/libdragon.a'
+'n64.ld' -> '/w/.n64inst/mips64-elf/lib/n64.ld'
+'dso.ld' -> '/w/.n64inst/mips64-elf/lib/dso.ld'
+'rsp.ld' -> '/w/.n64inst/mips64-elf/lib/rsp.ld'
+'libdragonsys.a' -> '/w/.n64inst/mips64-elf/lib/libdragonsys.a'
+    [INSTALL] libdragon.version
+'build/libdragon.version' -> '/w/.n64inst/mips64-elf/include/libdragon.version'
+    [INSTALL] include/*.h
+'include/a3d.h' -> '/w/.n64inst/mips64-elf/include/a3d.h'
+'include/asset.h' -> '/w/.n64inst/mips64-elf/include/asset.h'
+'include/audio.h' -> '/w/.n64inst/mips64-elf/include/audio.h'
+'include/ay8910.h' -> '/w/.n64inst/mips64-elf/include/ay8910.h'
+'include/backtrace.h' -> '/w/.n64inst/mips64-elf/include/backtrace.h'
+'include/bb_rtc.h' -> '/w/.n64inst/mips64-elf/include/bb_rtc.h'
+'include/bbfs.h' -> '/w/.n64inst/mips64-elf/include/bbfs.h'
+'include/bio_sensor.h' -> '/w/.n64inst/mips64-elf/include/bio_sensor.h'
+'include/console.h' -> '/w/.n64inst/mips64-elf/include/console.h'
+'include/controller.h' -> '/w/.n64inst/mips64-elf/include/controller.h'
+'include/cop0.h' -> '/w/.n64inst/mips64-elf/include/cop0.h'
+'include/cop1.h' -> '/w/.n64inst/mips64-elf/include/cop1.h'
+'include/coroutine.h' -> '/w/.n64inst/mips64-elf/include/coroutine.h'
+'include/cpak.h' -> '/w/.n64inst/mips64-elf/include/cpak.h'
+'include/cpakfs.h' -> '/w/.n64inst/mips64-elf/include/cpakfs.h'
+'include/dd.h' -> '/w/.n64inst/mips64-elf/include/dd.h'
+'include/debug.h' -> '/w/.n64inst/mips64-elf/include/debug.h'
+'include/debugcpp.h' -> '/w/.n64inst/mips64-elf/include/debugcpp.h'
+'include/dir.h' -> '/w/.n64inst/mips64-elf/include/dir.h'
+'include/display.h' -> '/w/.n64inst/mips64-elf/include/display.h'
+'include/dlfcn.h' -> '/w/.n64inst/mips64-elf/include/dlfcn.h'
+'include/dma.h' -> '/w/.n64inst/mips64-elf/include/dma.h'
+'include/dragonfs.h' -> '/w/.n64inst/mips64-elf/include/dragonfs.h'
+'include/eeprom.h' -> '/w/.n64inst/mips64-elf/include/eeprom.h'
+'include/eepromfs.h' -> '/w/.n64inst/mips64-elf/include/eepromfs.h'
+'include/eia608.h' -> '/w/.n64inst/mips64-elf/include/eia608.h'
+'include/emux.h' -> '/w/.n64inst/mips64-elf/include/emux.h'
+'include/entropy.h' -> '/w/.n64inst/mips64-elf/include/entropy.h'
+'include/exception.h' -> '/w/.n64inst/mips64-elf/include/exception.h'
+'include/fat.h' -> '/w/.n64inst/mips64-elf/include/fat.h'
+'include/fgeom.h' -> '/w/.n64inst/mips64-elf/include/fgeom.h'
+'include/fgeom2d.h' -> '/w/.n64inst/mips64-elf/include/fgeom2d.h'
+'include/flashram.h' -> '/w/.n64inst/mips64-elf/include/flashram.h'
+'include/fmath.h' -> '/w/.n64inst/mips64-elf/include/fmath.h'
+'include/fmv.h' -> '/w/.n64inst/mips64-elf/include/fmv.h'
+'include/font.h' -> '/w/.n64inst/mips64-elf/include/font.h'
+'include/graphics.h' -> '/w/.n64inst/mips64-elf/include/graphics.h'
+'include/h264.h' -> '/w/.n64inst/mips64-elf/include/h264.h'
+'include/interrupt.h' -> '/w/.n64inst/mips64-elf/include/interrupt.h'
+'include/ioctl.h' -> '/w/.n64inst/mips64-elf/include/ioctl.h'
+'include/joybus.h' -> '/w/.n64inst/mips64-elf/include/joybus.h'
+'include/joybus_accessory.h' -> '/w/.n64inst/mips64-elf/include/joybus_accessory.h'
+'include/joyframe.h' -> '/w/.n64inst/mips64-elf/include/joyframe.h'
+'include/joypad.h' -> '/w/.n64inst/mips64-elf/include/joypad.h'
+'include/kernel.h' -> '/w/.n64inst/mips64-elf/include/kernel.h'
+'include/kirq.h' -> '/w/.n64inst/mips64-elf/include/kirq.h'
+'include/kqueue.h' -> '/w/.n64inst/mips64-elf/include/kqueue.h'
+'include/ksemaphore.h' -> '/w/.n64inst/mips64-elf/include/ksemaphore.h'
+'include/ktls.h' -> '/w/.n64inst/mips64-elf/include/ktls.h'
+'include/libdragon.h' -> '/w/.n64inst/mips64-elf/include/libdragon.h'
+'include/lspr1.h' -> '/w/.n64inst/mips64-elf/include/lspr1.h'
+'include/lspr3.h' -> '/w/.n64inst/mips64-elf/include/lspr3.h'
+'include/magma.h' -> '/w/.n64inst/mips64-elf/include/magma.h'
+'include/magma_constants.h' -> '/w/.n64inst/mips64-elf/include/magma_constants.h'
+'include/magma_math.h' -> '/w/.n64inst/mips64-elf/include/magma_math.h'
+'include/magma_types.h' -> '/w/.n64inst/mips64-elf/include/magma_types.h'
+'include/mempak.h' -> '/w/.n64inst/mips64-elf/include/mempak.h'
+'include/mgfx.h' -> '/w/.n64inst/mips64-elf/include/mgfx.h'
+'include/mgfx_constants.h' -> '/w/.n64inst/mips64-elf/include/mgfx_constants.h'
+'include/mgfx_macros.h' -> '/w/.n64inst/mips64-elf/include/mgfx_macros.h'
+'include/mi.h' -> '/w/.n64inst/mips64-elf/include/mi.h'
+'include/mid64.h' -> '/w/.n64inst/mips64-elf/include/mid64.h'
+'include/midi_target.h' -> '/w/.n64inst/mips64-elf/include/midi_target.h'
+'include/mixer.h' -> '/w/.n64inst/mips64-elf/include/mixer.h'
+'include/model64.h' -> '/w/.n64inst/mips64-elf/include/model64.h'
+'include/mpeg1.h' -> '/w/.n64inst/mips64-elf/include/mpeg1.h'
+'include/n64sys.h' -> '/w/.n64inst/mips64-elf/include/n64sys.h'
+'include/n64types.h' -> '/w/.n64inst/mips64-elf/include/n64types.h'
+'include/nand.h' -> '/w/.n64inst/mips64-elf/include/nand.h'
+'include/pifile.h' -> '/w/.n64inst/mips64-elf/include/pifile.h'
+'include/pixelfx.h' -> '/w/.n64inst/mips64-elf/include/pixelfx.h'
+'include/pputils.h' -> '/w/.n64inst/mips64-elf/include/pputils.h'
+'include/preview.h' -> '/w/.n64inst/mips64-elf/include/preview.h'
+'include/profile.h' -> '/w/.n64inst/mips64-elf/include/profile.h'
+'include/rdp.h' -> '/w/.n64inst/mips64-elf/include/rdp.h'
+'include/rdpq.h' -> '/w/.n64inst/mips64-elf/include/rdpq.h'
+'include/rdpq_attach.h' -> '/w/.n64inst/mips64-elf/include/rdpq_attach.h'
+'include/rdpq_constants.h' -> '/w/.n64inst/mips64-elf/include/rdpq_constants.h'
+'include/rdpq_debug.h' -> '/w/.n64inst/mips64-elf/include/rdpq_debug.h'
+'include/rdpq_font.h' -> '/w/.n64inst/mips64-elf/include/rdpq_font.h'
+'include/rdpq_macros.h' -> '/w/.n64inst/mips64-elf/include/rdpq_macros.h'
+'include/rdpq_mat.h' -> '/w/.n64inst/mips64-elf/include/rdpq_mat.h'
+'include/rdpq_mode.h' -> '/w/.n64inst/mips64-elf/include/rdpq_mode.h'
+'include/rdpq_paragraph.h' -> '/w/.n64inst/mips64-elf/include/rdpq_paragraph.h'
+'include/rdpq_rect.h' -> '/w/.n64inst/mips64-elf/include/rdpq_rect.h'
+'include/rdpq_sprite.h' -> '/w/.n64inst/mips64-elf/include/rdpq_sprite.h'
+'include/rdpq_tex.h' -> '/w/.n64inst/mips64-elf/include/rdpq_tex.h'
+'include/rdpq_text.h' -> '/w/.n64inst/mips64-elf/include/rdpq_text.h'
+'include/rdpq_tri.h' -> '/w/.n64inst/mips64-elf/include/rdpq_tri.h'
+'include/rdpq_xform.h' -> '/w/.n64inst/mips64-elf/include/rdpq_xform.h'
+'include/regsinternal.h' -> '/w/.n64inst/mips64-elf/include/regsinternal.h'
+'include/rsp.h' -> '/w/.n64inst/mips64-elf/include/rsp.h'
+'include/rspq.h' -> '/w/.n64inst/mips64-elf/include/rspq.h'
+'include/rspq_constants.h' -> '/w/.n64inst/mips64-elf/include/rspq_constants.h'
+'include/rspq_profile.h' -> '/w/.n64inst/mips64-elf/include/rspq_profile.h'
+'include/rtc.h' -> '/w/.n64inst/mips64-elf/include/rtc.h'
+'include/samplebuffer.h' -> '/w/.n64inst/mips64-elf/include/samplebuffer.h'
+'include/scratch.h' -> '/w/.n64inst/mips64-elf/include/scratch.h'
+'include/sf64.h' -> '/w/.n64inst/mips64-elf/include/sf64.h'
+'include/sf64_synth.h' -> '/w/.n64inst/mips64-elf/include/sf64_synth.h'
+'include/skc.h' -> '/w/.n64inst/mips64-elf/include/skc.h'
+'include/sprite.h' -> '/w/.n64inst/mips64-elf/include/sprite.h'
+'include/sram.h' -> '/w/.n64inst/mips64-elf/include/sram.h'
+'include/string_hash.h' -> '/w/.n64inst/mips64-elf/include/string_hash.h'
+'include/subtitles.h' -> '/w/.n64inst/mips64-elf/include/subtitles.h'
+'include/surface.h' -> '/w/.n64inst/mips64-elf/include/surface.h'
+'include/system.h' -> '/w/.n64inst/mips64-elf/include/system.h'
+'include/timer.h' -> '/w/.n64inst/mips64-elf/include/timer.h'
+'include/tpak.h' -> '/w/.n64inst/mips64-elf/include/tpak.h'
+'include/ucontext.h' -> '/w/.n64inst/mips64-elf/include/ucontext.h'
+'include/usb.h' -> '/w/.n64inst/mips64-elf/include/usb.h'
+'include/vaddr64.h' -> '/w/.n64inst/mips64-elf/include/vaddr64.h'
+'include/vi.h' -> '/w/.n64inst/mips64-elf/include/vi.h'
+'include/video.h' -> '/w/.n64inst/mips64-elf/include/video.h'
+'include/video_sync.h' -> '/w/.n64inst/mips64-elf/include/video_sync.h'
+'include/wav64.h' -> '/w/.n64inst/mips64-elf/include/wav64.h'
+'include/xm64.h' -> '/w/.n64inst/mips64-elf/include/xm64.h'
+'include/ym64.h' -> '/w/.n64inst/mips64-elf/include/ym64.h'
+'include/yuv.h' -> '/w/.n64inst/mips64-elf/include/yuv.h'
+'include/emux.inc' -> '/w/.n64inst/mips64-elf/include/emux.inc'
+'include/rsp.inc' -> '/w/.n64inst/mips64-elf/include/rsp.inc'
+'include/rsp_assert.inc' -> '/w/.n64inst/mips64-elf/include/rsp_assert.inc'
+'include/rsp_dma.inc' -> '/w/.n64inst/mips64-elf/include/rsp_dma.inc'
+'include/rsp_highpri.inc' -> '/w/.n64inst/mips64-elf/include/rsp_highpri.inc'
+'include/rsp_magma.inc' -> '/w/.n64inst/mips64-elf/include/rsp_magma.inc'
+'include/rsp_magma_state.inc' -> '/w/.n64inst/mips64-elf/include/rsp_magma_state.inc'
+'include/rsp_queue.inc' -> '/w/.n64inst/mips64-elf/include/rsp_queue.inc'
+'include/rsp_rdpq.inc' -> '/w/.n64inst/mips64-elf/include/rsp_rdpq.inc'
+'include/rsp_rdpq_tri.inc' -> '/w/.n64inst/mips64-elf/include/rsp_rdpq_tri.inc'
+'include/ucode.S' -> '/w/.n64inst/mips64-elf/include/ucode.S'
+'include/GL/gl.h' -> '/w/.n64inst/mips64-elf/include/GL/gl.h'
+'include/GL/gl_enums.h' -> '/w/.n64inst/mips64-elf/include/GL/gl_enums.h'
+'include/GL/gl_integration.h' -> '/w/.n64inst/mips64-elf/include/GL/gl_integration.h'
+'include/GL/glu.h' -> '/w/.n64inst/mips64-elf/include/GL/glu.h'
+'include/newlib_overrides/threads.h' -> '/w/.n64inst/mips64-elf/include/newlib_overrides/threads.h'
+'include/newlib_overrides/sys/utime.h' -> '/w/.n64inst/mips64-elf/include/newlib_overrides/sys/utime.h'
+'src/libcart/cart.h' -> '/w/.n64inst/mips64-elf/include/libcart/cart.h'
+'src/fatfs/diskio.h' -> '/w/.n64inst/mips64-elf/include/fatfs/diskio.h'
+'src/fatfs/ff.h' -> '/w/.n64inst/mips64-elf/include/fatfs/ff.h'
+'src/fatfs/ffconf.h' -> '/w/.n64inst/mips64-elf/include/fatfs/ffconf.h'
+
+Libdragon built successfully!

@@ -22,9 +22,13 @@
 
 #define RELOCATED_EXCEPTION_HANDLER_ADDRESS (0x80000120)
 #define EXCEPTION_HANDLER_ADDRESS (0x80000180)
-#define PATCHER_ADDRESS (0x80700000)
-#define ENGINE_TEMPORARY_ADDRESS (PATCHER_ADDRESS + 0x10000)
-#define DEFAULT_ENGINE_ADDRESS (0x807C5C00)
+// With an Expansion Pak the engine lives in the upper 4 MiB like the original GameShark.
+// On a 4 MiB console it is squeezed into the libultra boot area (0x80000360-0x800003BF),
+// and the transient patcher/engine staging goes to the top of the 4 MiB.
+#define PATCHER_ADDRESS (memory_expanded ? 0x80700000 : 0x803E0000)
+#define ENGINE_TEMPORARY_ADDRESS (memory_expanded ? 0x80710000 : 0x803F0000)
+#define DEFAULT_ENGINE_ADDRESS (memory_expanded ? 0x807C5C00 : 0x80000360)
+static bool memory_expanded = true;
 
 /** @brief Cheat structure */
 typedef struct {
@@ -208,6 +212,7 @@ static void cheats_update_cache (volatile void *start, volatile void *end) {
  */
 bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list, uint32_t agent_entry) {
     static uint32_t empty_list[2] = { 0, 0 };
+    memory_expanded = (get_memory_size() > 0x400000);
     if (!cheat_list) {
         if (!agent_entry) {
             return false;
@@ -368,8 +373,16 @@ bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list, uint32_t agent_e
 
     // Tail: hand over to the RA mirror agent (it jumps to the relocated handler itself),
     // or straight to the relocated game exception handler.
-    *engine_p++ = I_J(agent_entry ? agent_entry : RELOCATED_EXCEPTION_HANDLER_ADDRESS);
-    *engine_p++ = I_NOP();
+    if (agent_entry) {
+        // The agent runs from the cart (KSEG1 PI space): out of J range, use lui/ori/jr.
+        *engine_p++ = I_LUI(REG_K0, A_BASE(agent_entry));
+        *engine_p++ = I_ADDIU(REG_K0, REG_K0, A_OFFSET(agent_entry));
+        *engine_p++ = I_JR(REG_K0);
+        *engine_p++ = I_NOP();
+    } else {
+        *engine_p++ = I_J(RELOCATED_EXCEPTION_HANDLER_ADDRESS);
+        *engine_p++ = I_NOP();
+    }
 
     uint32_t j_engine_from_handler = I_J((uint32_t)(final_engine_address));
 
