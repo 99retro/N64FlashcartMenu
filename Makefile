@@ -15,6 +15,7 @@ MENU_VERSION ?= "Preview release"
 BUILD_TIMESTAMP = "$(shell TZ='UTC' date "+%Y-%m-%d %H:%M:%S %:z")"
 
 include $(N64_INST)/include/n64.mk
+include src/boot/ra_agent/Makefile.agent
 
 N64_ROM_SAVETYPE = none
 N64_ROM_RTC = 1
@@ -28,6 +29,8 @@ SRCS = \
 	main.c \
 	boot/boot.c \
 	boot/cheats.c \
+	boot/ra_agent.c \
+	boot/ra_agent_blob.S \
 	boot/cic.c \
 	boot/reboot.S \
 	flashcart/64drive/64drive_ll.c \
@@ -63,6 +66,7 @@ SRCS = \
 	menu/path.c \
 	menu/png_decoder.c \
 	menu/rom_info.c \
+	menu/ra_mirror.c \
 	menu/settings.c \
 	menu/sound.c \
 	menu/zip_entry_count.c \
@@ -241,3 +245,5 @@ endif
 .FORCE:
 
 -include $(DEPS)
+
+$(BUILD_DIR)/boot/ra_agent_blob.o: $(RA_AGENT_BIN)

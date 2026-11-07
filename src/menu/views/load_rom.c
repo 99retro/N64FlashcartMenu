@@ -4,6 +4,9 @@
 #include "../rom_info.h"
 #include "../sound.h"
 #include "boot/boot.h"
+#include "boot/ra_agent.h"
+#include "flashcart/flashcart.h"
+#include "../ra_mirror.h"
 #include "utils/fs.h"
 #include "../ui_components/constants.h"
 #include "views.h"
@@ -956,6 +959,23 @@ static void load (menu_t *menu) {
     }
 
     menu->boot_params->clear_rdram = menu->load.rom_info.settings.clear_rdram_enabled;
+
+    // RetroAchievements mirror agent: only on SC64, with Expansion Pak, when the ROM leaves
+    // the top of SDRAM free (control block + mirror live at RA_MIRROR_BASE).
+    menu->boot_params->ra_mirror = false;
+    menu->boot_params->rom_size = 0;
+    int64_t rom_size = file_get_size(path_get(menu->load.rom_path));
+    if (rom_size > 0) {
+        menu->boot_params->rom_size = (uint32_t) (rom_size);
+    }
+    if (menu->settings.ra_mirror_enabled && is_memory_expanded() && flashcart_has_feature(FLASHCART_FEATURE_64DD) /* only the SC64 emulates the 64DD */ && rom_size > 0 && rom_size <= RA_MIRROR_BASE) {
+        if (ra_mirror_prepare((uint32_t) (rom_size))) {
+            menu->boot_params->ra_mirror = true;
+            debugf("RA mirror agent armed (rom_size=%lld)\n", rom_size);
+        } else {
+            debugf("RA mirror: failed to prepare the control block\n");
+        }
+    }
 }
 
 /**

@@ -3,6 +3,7 @@
 #include "boot_io.h"
 #include "boot.h"
 #include "cheats.h"
+#include "ra_agent.h"
 #include "cic.h"
 #include "reboot.h"
 
@@ -148,7 +149,8 @@ void boot (boot_params_t *params) {
         cpu_io_write(&ipl3_dst[i], io_read((uint32_t) (&ipl3_src[i])));
     }
 
-    bool cheats_installed = cheats_install(cic_type, params->cheat_list);
+    uint32_t agent_entry = params->ra_mirror ? ra_agent_load() : 0;
+    bool cheats_installed = cheats_install(cic_type, params->cheat_list, agent_entry);
 
     register uint32_t clear_rdram asm ("s1");
     register uint32_t skip_rdram_reset asm ("a0");

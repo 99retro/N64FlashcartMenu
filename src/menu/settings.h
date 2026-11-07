@@ -58,6 +58,9 @@ typedef struct {
     /** @brief Enable Sound effects within the menu */
     bool soundfx_enabled;
 
+    /** @brief Install the RetroAchievements RDRAM mirror agent when booting a ROM (SC64 + Expansion Pak) */
+    bool ra_mirror_enabled;
+
     /** @brief Enable rumble feedback within the menu */
     bool rumble_enabled;
 

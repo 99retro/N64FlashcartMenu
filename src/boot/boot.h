@@ -38,6 +38,8 @@ typedef struct {
     bool detect_cic_seed; /**< Flag to detect CIC seed */
     uint32_t *cheat_list; /**< Pointer to the cheat list */
     bool clear_rdram; /**< Zero RDRAM before handing off to IPL3 */
+    bool ra_mirror; /**< Install the RetroAchievements RDRAM mirror agent (needs Expansion Pak) */
+    uint32_t rom_size; /**< Size of the loaded ROM in bytes (0 when unknown) */
 } boot_params_t;
 
 /**

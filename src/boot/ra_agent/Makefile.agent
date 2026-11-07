@@ -1,0 +1,13 @@
+# Builds the raw RA agent blob with the libdragon toolchain. Included from the main Makefile.
+RA_AGENT_DIR = src/boot/ra_agent
+RA_AGENT_BIN = $(BUILD_DIR)/ra_agent.bin
+RA_AGENT_CFLAGS = -march=vr4300 -mtune=vr4300 -mabi=o64 -O2 -G0 -mno-abicalls -fno-pic -fno-builtin \
+                  -ffreestanding -nostdlib -fno-asynchronous-unwind-tables -mno-check-zero-division -Wall
+
+$(BUILD_DIR)/ra_agent.elf: $(RA_AGENT_DIR)/agent.S $(RA_AGENT_DIR)/agent.c $(RA_AGENT_DIR)/agent.ld
+	@mkdir -p $(dir $@)
+	@echo "    [RA-AGENT] $@"
+	$(N64_CC) $(RA_AGENT_CFLAGS) -T$(RA_AGENT_DIR)/agent.ld -o $@ $(RA_AGENT_DIR)/agent.S $(RA_AGENT_DIR)/agent.c
+
+$(RA_AGENT_BIN): $(BUILD_DIR)/ra_agent.elf
+	$(N64_OBJCOPY) -O binary $< $@

@@ -206,9 +206,13 @@ static void cheats_update_cache (volatile void *start, volatile void *end) {
  * @param cheat_list Pointer to the cheat list.
  * @return true if successful, false otherwise.
  */
-bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list) {
+bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list, uint32_t agent_entry) {
+    static uint32_t empty_list[2] = { 0, 0 };
     if (!cheat_list) {
-        return false;
+        if (!agent_entry) {
+            return false;
+        }
+        cheat_list = empty_list; // RA mirror only: engine prologue + jump to the agent
     }
 
     io32_t *engine_start = (io32_t *)(ENGINE_TEMPORARY_ADDRESS);
@@ -362,7 +366,9 @@ bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list) {
         }
     }
 
-    *engine_p++ = I_J(RELOCATED_EXCEPTION_HANDLER_ADDRESS);
+    // Tail: hand over to the RA mirror agent (it jumps to the relocated handler itself),
+    // or straight to the relocated game exception handler.
+    *engine_p++ = I_J(agent_entry ? agent_entry : RELOCATED_EXCEPTION_HANDLER_ADDRESS);
     *engine_p++ = I_NOP();
 
     uint32_t j_engine_from_handler = I_J((uint32_t)(final_engine_address));
