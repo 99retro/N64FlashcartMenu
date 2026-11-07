@@ -85,13 +85,14 @@ uint32_t ra_agent_tick(void) {
     /* Find the next flagged page (bounded scan so we never spin long). */
     for (uint32_t n = 0; n < NUM_PAGES; n++) {
         uint32_t page = cursor;
+        uint32_t flagged = bitmap_has(page);
+        uint32_t this_slot = slot;
+        if (flagged) slot++;
         cursor++;
         if (cursor >= NUM_PAGES) { cursor = 0; slot = 0; }
-        if (!bitmap_has(page)) continue;
+        if (!flagged) continue;
         uint32_t rdram = page * PAGE_SIZE;             /* physical */
-        uint32_t cart  = MIRROR_BASE_PI + CB_PAGES_OFF + slot * PAGE_SIZE;
-        slot++;
-        if (cursor == 0) slot = 0;
+        uint32_t cart  = MIRROR_BASE_PI + CB_PAGES_OFF + this_slot * PAGE_SIZE;
         /* Make sure the CPU's dirty lines reach RDRAM before the PI reads it. */
         cache_writeback_inval((void *)(0x80000000u | rdram), PAGE_SIZE);
         IO(PI_DRAM_ADDR) = rdram;

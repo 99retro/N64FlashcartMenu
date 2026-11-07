@@ -6,6 +6,7 @@
 #include <libdragon.h>
 #include <string.h>
 #include "boot/ra_agent.h"
+#include "flashcart/sc64/sc64.h"
 #include "flashcart/sc64/sc64_ll.h"
 #include "ra_mirror.h"
 
@@ -30,5 +31,7 @@ bool ra_mirror_prepare (uint32_t rom_size) {
     data_cache_hit_writeback_invalidate(check, sizeof(check));
     dma_read_raw_async(check, ROM_PI_ADDRESS + RA_MIRROR_BASE, sizeof(check));
     dma_wait();
-    return (memcmp(check, "SC64RA01", 8) == 0);
+    bool ok = (memcmp(check, "SC64RA01", 8) == 0);
+    sc64_ra_mirror_keep_rom_write(ok);
+    return ok;
 }

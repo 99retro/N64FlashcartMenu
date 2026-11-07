@@ -21,4 +21,9 @@ flashcart_t *sc64_get_flashcart (void);
 /** @} */ /* sc64 */
 
 
+/**
+ * @brief Keep ROM_WRITE_ENABLE on across deinit (RetroAchievements mirror agent).
+ */
+void sc64_ra_mirror_keep_rom_write (bool keep);
+
 #endif

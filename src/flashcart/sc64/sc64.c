@@ -318,8 +318,16 @@ static flashcart_err_t sc64_init (void) {
  * 
  * @return flashcart_err_t Error code.
  */
+static bool sc64_keep_rom_write = false;
+
+void sc64_ra_mirror_keep_rom_write (bool keep) {
+    sc64_keep_rom_write = keep;
+}
+
 static flashcart_err_t sc64_deinit (void) {
-    sc64_ll_set_config(CFG_ID_ROM_WRITE_ENABLE, false);
+    // The RetroAchievements mirror agent writes RDRAM pages into SDRAM through the PI
+    // during the game, so ROM writes must stay enabled when it is armed.
+    sc64_ll_set_config(CFG_ID_ROM_WRITE_ENABLE, sc64_keep_rom_write);
 
     sc64_ll_lock();
 
