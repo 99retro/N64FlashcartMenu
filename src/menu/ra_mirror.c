@@ -49,22 +49,11 @@ bool ra_mirror_prepare (uint32_t rom_size) {
     data_cache_hit_writeback(header, sizeof(header));
     dma_write_raw_async(header, ROM_PI_ADDRESS + RA_MIRROR_BASE, sizeof(header));
     dma_wait();
-    // Agent code, executed in place by the N64 from KSEG1 (RA_AGENT_ENTRY).
-    size_t cart_size = (size_t) (ra_agent_cart_blob_end - ra_agent_cart_blob);
-    static uint8_t code[0x1000] __attribute__((aligned(16)));
-    memset(code, 0, sizeof(code));
-    memcpy(code, ra_agent_cart_blob, cart_size > sizeof(code) ? sizeof(code) : cart_size);
-    data_cache_hit_writeback(code, sizeof(code));
-    dma_write_raw_async(code, ROM_PI_ADDRESS + RA_AGENT_CART_OFFSET, sizeof(code));
-    dma_wait();
     static uint32_t check[8] __attribute__((aligned(16)));
     data_cache_hit_writeback_invalidate(check, sizeof(check));
     dma_read_raw_async(check, ROM_PI_ADDRESS + RA_MIRROR_BASE, 16);
     dma_wait();
-    data_cache_hit_writeback_invalidate(&check[4], 16);
-    dma_read_raw_async(&check[4], ROM_PI_ADDRESS + RA_AGENT_CART_OFFSET, 16);
-    dma_wait();
-    bool ok = (memcmp(check, "SC64RA02", 8) == 0) && (memcmp(&check[4], ra_agent_cart_blob, 16) == 0);
+    bool ok = (memcmp(check, "SC64RA02", 8) == 0);
     sc64_ra_mirror_keep_rom_write(ok);
     return ok;
 }

@@ -149,8 +149,25 @@ void boot (boot_params_t *params) {
         cpu_io_write(&ipl3_dst[i], io_read((uint32_t) (&ipl3_src[i])));
     }
 
-    uint32_t agent_entry = params->ra_mirror ? ra_agent_load() : 0;
-    bool cheats_installed = cheats_install(cic_type, params->cheat_list, agent_entry);
+    ra_agent_info_t agent_info;
+    bool agent_ok = params->ra_mirror && ra_agent_load(&agent_info);
+    if (agent_ok && params->ra_debug_mode == 1) {
+        agent_info.size_a = agent_info.size_b = agent_info.size_c = 0; // hook only, no blocks
+    } else if (agent_ok && params->ra_debug_mode == 2) {
+        agent_info.flags = 0; // blocks copied, but no vector/engine redirect
+    } else if (agent_ok && params->ra_debug_mode == 3) {
+        agent_info.flags = 1; // diag block only
+    } else if (agent_ok && params->ra_debug_mode == 4) {
+        agent_info.flags = 2; // agent only, no diag block
+    } else if (agent_ok && params->ra_debug_mode == 5) {
+        agent_info.flags = 2 | 4; // agent: log + immediate return (no PI logic)
+    }
+    bool cheats_installed = cheats_install(cic_type, params->cheat_list, agent_ok ? &agent_info : NULL);
+    if (params->ra_mirror) {
+        // Status word for the PC bridge: 0xC0DE0001 = hook + agent installed, 0xC0DE0000 = hook refused
+        io_write(0x10000000 + RA_MIRROR_BASE + 0x14, 0xC0DE0000 | (cheats_installed ? 1 : 0));
+        io_write(0x10000000 + RA_MIRROR_BASE + 0x1C, 0x3D000000 | ((uint32_t) (params->ra_debug_mode) << 8) | (agent_ok ? agent_info.flags : 0xFF)); // mode/flags for the PC
+    }
 
     register uint32_t clear_rdram asm ("s1");
     register uint32_t skip_rdram_reset asm ("a0");

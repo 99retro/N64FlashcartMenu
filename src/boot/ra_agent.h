@@ -6,26 +6,34 @@
 #ifndef RA_AGENT_H__
 #define RA_AGENT_H__
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /** @brief Cart SDRAM offset of the mirror control block (shared with the PC bridge sc64-ra). */
 #define RA_MIRROR_BASE (0x03800000)
-/** @brief Cart SDRAM offset of the agent code (runs in place over the PI). */
-#define RA_AGENT_CART_OFFSET (RA_MIRROR_BASE + 0x1000)
-/** @brief KSEG1 address the N64 executes the agent from. */
-#define RA_AGENT_ENTRY (0xB0000000 | RA_AGENT_CART_OFFSET)
-/** @brief RDRAM address of the tiny cache-writeback helper (libultra boot area, unused). */
-#define RA_AGENT_RAM_HELPER (0x80000130)
+/** @brief Final RDRAM addresses (libultra boot area, unused by retail games). */
+#define RA_AGENT_PART_A (0x80000200)   /**< entry, <= 256 bytes */
+#define RA_AGENT_PART_B (0x80000130)   /**< DMA helper, <= 80 bytes */
+#define RA_AGENT_STATE  (0x80000010)   /**< 8 state words (TLB refill vector slack) */
+#define RA_AGENT_PART_C (0x80000190)   /**< diagnostics block, <= 112 bytes (0x188-0x18F is preamble-copy slack) */
+#define RA_AGENT_ENTRY  RA_AGENT_PART_C   /**< entry (register save + ring log) lives in part C */
 
-extern const uint8_t ra_agent_cart_blob[];
-extern const uint8_t ra_agent_cart_blob_end[];
-extern const uint8_t ra_agent_ram_blob[];
-extern const uint8_t ra_agent_ram_blob_end[];
+/** @brief Where the blobs wait for the post-IPL3 patcher to copy them into place. */
+typedef struct {
+    uint32_t stage_a; /**< staging address of part A */
+    uint32_t size_a;  /**< bytes, multiple of 4 */
+    uint32_t stage_b; /**< staging address of part B */
+    uint32_t size_b;  /**< bytes, multiple of 4 */
+    uint32_t stage_c; /**< staging address of the diag block */
+    uint32_t size_c;  /**< bytes, multiple of 4 */
+    uint32_t entry;   /**< RA_AGENT_ENTRY */
+    uint32_t flags;   /**< bit0: route the vector through the diag block, bit1: engine tail jumps to the agent */
+} ra_agent_info_t;
 
 /**
- * @brief Install the RDRAM helper and return the agent entry point (cart code was
- *        already placed in SDRAM by ra_mirror_prepare()).
+ * @brief Stage the agent blobs in high RDRAM (the IPL3 wipes the boot area, so the
+ *        cheat-engine patcher copies them to their final place afterwards).
  */
-uint32_t ra_agent_load (void);
+bool ra_agent_load (ra_agent_info_t *info);
 
 #endif /* RA_AGENT_H__ */

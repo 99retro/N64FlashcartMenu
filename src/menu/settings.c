@@ -22,6 +22,7 @@ static settings_t init = {
     .show_rom_configuration_files = false,
     .soundfx_enabled = false,
     .ra_mirror_enabled = false,
+    .ra_mirror_debug_mode = 0,
     .bgm_enabled = false,
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     .rom_autoload_enabled = false,
@@ -67,6 +68,7 @@ void settings_load (settings_t *settings) {
     settings->show_rom_configuration_files = ini_get_bool(ini, "menu", "show_rom_configuration_files", init.show_rom_configuration_files);
     settings->soundfx_enabled = ini_get_bool(ini, "menu", "soundfx_enabled", init.soundfx_enabled);
     settings->ra_mirror_enabled = ini_get_bool(ini, "menu", "ra_mirror_enabled", init.ra_mirror_enabled);
+    settings->ra_mirror_debug_mode = ini_get_int(ini, "menu", "ra_mirror_debug_mode", init.ra_mirror_debug_mode);
     settings->bgm_enabled = ini_get_bool(ini, "menu", "bgm_enabled", init.bgm_enabled);
 
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED

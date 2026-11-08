@@ -1,17 +1,18 @@
-# Builds the RA agent: cart-resident code blob + tiny RDRAM helper blob.
+# Builds the RA agent blobs (RDRAM-resident, no Expansion Pak): part A @0x80000200, part B @0x80000130.
 RA_AGENT_DIR = src/boot/ra_agent
 RA_AGENT_ELF = $(BUILD_DIR)/ra_agent.elf
-RA_AGENT_CART_BIN = $(BUILD_DIR)/ra_agent_cart.bin
-RA_AGENT_RAM_BIN = $(BUILD_DIR)/ra_agent_ram.bin
-RA_AGENT_CFLAGS = -march=vr4300 -mtune=vr4300 -mabi=o64 -Os -G0 -mno-abicalls -fno-pic -fno-builtin \
-                  -ffreestanding -nostdlib -fno-asynchronous-unwind-tables -mno-check-zero-division -Wall
+RA_AGENT_A_BIN = $(BUILD_DIR)/ra_agent_a.bin
+RA_AGENT_B_BIN = $(BUILD_DIR)/ra_agent_b.bin
+RA_AGENT_C_BIN = $(BUILD_DIR)/ra_agent_c.bin
 
-$(RA_AGENT_ELF): $(RA_AGENT_DIR)/agent.S $(RA_AGENT_DIR)/agent.c $(RA_AGENT_DIR)/agent.ld
+$(RA_AGENT_ELF): $(RA_AGENT_DIR)/agent.S $(RA_AGENT_DIR)/agent.ld
 	@mkdir -p $(dir $@)
 	@echo "    [RA-AGENT] $@"
-	$(N64_CC) $(RA_AGENT_CFLAGS) -T$(RA_AGENT_DIR)/agent.ld -o $@ $(RA_AGENT_DIR)/agent.S $(RA_AGENT_DIR)/agent.c
+	$(N64_CC) -march=vr4300 -mtune=vr4300 -mabi=o64 -nostdlib -ffreestanding -T$(RA_AGENT_DIR)/agent.ld -o $@ $(RA_AGENT_DIR)/agent.S
 
-$(RA_AGENT_CART_BIN): $(RA_AGENT_ELF)
-	$(N64_OBJCOPY) -O binary -j .text $< $@
-$(RA_AGENT_RAM_BIN): $(RA_AGENT_ELF)
-	$(N64_OBJCOPY) -O binary -j .ramcode $< $@
+$(RA_AGENT_A_BIN): $(RA_AGENT_ELF)
+	$(N64_OBJCOPY) -O binary -j .agent_a $< $@
+$(RA_AGENT_B_BIN): $(RA_AGENT_ELF)
+	$(N64_OBJCOPY) -O binary -j .agent_b $< $@
+$(RA_AGENT_C_BIN): $(RA_AGENT_ELF)
+	$(N64_OBJCOPY) -O binary -j .agent_c $< $@

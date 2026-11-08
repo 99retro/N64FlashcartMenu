@@ -963,6 +963,7 @@ static void load (menu_t *menu) {
     // RetroAchievements mirror agent: only on SC64, with Expansion Pak, when the ROM leaves
     // the top of SDRAM free (control block + mirror live at RA_MIRROR_BASE).
     menu->boot_params->ra_mirror = false;
+    menu->boot_params->ra_debug_mode = menu->settings.ra_mirror_debug_mode;
     menu->boot_params->rom_size = 0;
     int64_t rom_size = file_get_size(path_get(menu->load.rom_path));
     if (rom_size > 0) {

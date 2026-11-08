@@ -1,18 +1,16 @@
-/* RA mirror agent, Expansion-Pak-free layout.
-   .text runs straight from the cart (PI, uncached) at SDRAM 0x03801000;
-   a 7-instruction cache-writeback helper and 64 bytes of state live in low RDRAM
-   that retail libultra games leave alone (0x80000130-0x8000017F, 0x800003C0-0x800003FF).
-   Stack: 0x80000208-0x800002F8 (set up by agent.S). */
+/* RA mirror agent, pure asm, lives entirely in the libultra boot area of RDRAM
+   (no Expansion Pak needed): part A at 0x80000200 (<=256 B), part B at 0x80000130 (<=80 B),
+   7 state words at 0x800003C0. The cheat-engine prologue sits at 0x80000360-0x800003BF. */
 OUTPUT_ARCH(mips)
 ENTRY(ra_agent_entry)
 MEMORY {
-  cart    (rx)  : ORIGIN = 0xB3801000, LENGTH = 0x1000
-  ramcode (rx)  : ORIGIN = 0x80000130, LENGTH = 0x50
-  ramdata (rw)  : ORIGIN = 0x800003C0, LENGTH = 0x40
+  parta (rx) : ORIGIN = 0x80000200, LENGTH = 0x100
+  partb (rx) : ORIGIN = 0x80000130, LENGTH = 0x50
+  diag  (rx) : ORIGIN = 0x80000190, LENGTH = 0x70
 }
 SECTIONS {
-  .text    : { KEEP(*(.text.entry)) *(.text*) *(.rodata*) *(.data*) } > cart
-  .ramcode : { KEEP(*(.ramcode)) } > ramcode
-  .bss (NOLOAD) : { *(.bss*) *(COMMON) } > ramdata
+  .agent_a : { KEEP(*(.agent_a)) } > parta
+  .agent_b : { KEEP(*(.agent_b)) } > partb
+  .agent_c : { KEEP(*(.agent_c)) } > diag
   /DISCARD/ : { *(.reginfo) *(.MIPS.abiflags) *(.pdr) *(.comment) *(.gnu.attributes) }
 }

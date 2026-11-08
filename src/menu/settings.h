@@ -61,6 +61,9 @@ typedef struct {
     /** @brief Install the RetroAchievements RDRAM mirror agent when booting a ROM (SC64 + Expansion Pak) */
     bool ra_mirror_enabled;
 
+    /** @brief Debug bisect mode: 0 full, 1 hook only (no blocks), 2 blocks copied but no code redirect */
+    int ra_mirror_debug_mode;
+
     /** @brief Enable rumble feedback within the menu */
     bool rumble_enabled;
 

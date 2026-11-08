@@ -20,6 +20,7 @@
  * @param cheat_list A pointer to an array of cheats to be installed.
  * @return true if the cheats were successfully installed, false otherwise.
  */
-bool cheats_install(cic_type_t cic_type, uint32_t *cheat_list, uint32_t agent_entry);
+struct ra_agent_info_s;
+bool cheats_install(cic_type_t cic_type, uint32_t *cheat_list, const void *agent /* ra_agent_info_t* or NULL */);
 
 #endif // CHEATS_H__

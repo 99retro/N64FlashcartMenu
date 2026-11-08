@@ -8,6 +8,7 @@
 #include "boot_io.h"
 #include "cheats.h"
 #include "vr4300_asm.h"
+#include "ra_agent.h"
 
 #define HIT_INVALIDATE_I ((4 << 2) | 0)
 #define HIT_WRITE_BACK_D ((6 << 2) | 1)
@@ -210,14 +211,24 @@ static void cheats_update_cache (volatile void *start, volatile void *end) {
  * @param cheat_list Pointer to the cheat list.
  * @return true if successful, false otherwise.
  */
-bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list, uint32_t agent_entry) {
+bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list, const void *agent_ptr) {
     static uint32_t empty_list[2] = { 0, 0 };
+    const ra_agent_info_t *agent = (const ra_agent_info_t *) (agent_ptr);
+    bool engine_only = (agent && agent->size_a == 0);
+    uint32_t agent_entry = (agent && !engine_only && (agent->flags & 2)) ? agent->entry : 0;
+    bool use_diag = (agent && !engine_only && (agent->flags & 1));
+    if (engine_only) {
+        agent = NULL; // keep the hook, drop agent blocks/diag/vector redirect
+        if (!cheat_list) {
+            cheat_list = empty_list;
+        }
+    }
     memory_expanded = (get_memory_size() > 0x400000);
     if (!cheat_list) {
-        if (!agent_entry) {
+        if (!agent) {
             return false;
         }
-        cheat_list = empty_list; // RA mirror only: engine prologue + jump to the agent
+        cheat_list = empty_list; // RA mirror (any debug mode): install the hook with no cheats
     }
 
     io32_t *engine_start = (io32_t *)(ENGINE_TEMPORARY_ADDRESS);
@@ -236,8 +247,30 @@ bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list, uint32_t agent_e
     // https://github.com/parasyte/alt64/blob/master/utils.c#L1024-L1054
 
     uint32_t ori_placeholder_instruction = I_ORI(REG_ZERO, REG_K0, A_OFFSET(RELOCATED_EXCEPTION_HANDLER_ADDRESS));
-    uint32_t ori_placeholder_address = (uint32_t)(final_engine_address + 20);
-
+    // With the RA agent, 4 diagnostic instructions are prepended: exception counter -> cart +0x24
+    // Probe (debug mode 2 only, agent copied but not wired): watch RDRAM 0x80000190 from the hook.
+    //   1st exception: cart +0x2C = [0x190]; later: if [0x190] != expected and cart +0x30 == 0 -> cart +0x30 = [0x190]
+    bool probe = false; // diagnostics off (set true to re-enable the uncached RDRAM probe)
+    uint32_t ori_placeholder_address = (uint32_t)(final_engine_address + 20 + (probe ? 16 : 0));
+    if (probe) {
+        // UNCACHED view of RDRAM 0x7C (trampoline marker): 1st exception -> cart +0x2C; first value != 0 -> cart +0x30
+        *engine_p++ = I_LUI(REG_K0, 0xB380);
+        *engine_p++ = I_LW(REG_K1, 0x2C, REG_K0);
+        *engine_p++ = I_BNE(REG_K1, REG_ZERO, 3);
+        *engine_p++ = I_LUI(REG_K1, 0xA000);
+        *engine_p++ = I_LW(REG_K1, 0x7C, REG_K1);
+        *engine_p++ = I_SW(REG_K1, 0x2C, REG_K0);
+        *engine_p++ = I_LUI(REG_K1, 0xA000);
+        *engine_p++ = I_LW(REG_K1, 0x7C, REG_K1);
+        *engine_p++ = I_BEQ(REG_K1, REG_ZERO, 5);
+        *engine_p++ = I_LUI(REG_K0, 0xB380);
+        *engine_p++ = I_LW(REG_K0, 0x30, REG_K0);
+        *engine_p++ = I_BNE(REG_K0, REG_ZERO, 3);
+        *engine_p++ = I_LUI(REG_K0, 0xB380);
+        *engine_p++ = I_SW(REG_K1, 0x30, REG_K0);
+        *engine_p++ = I_NOP();
+        *engine_p++ = I_NOP();
+    }
     // Load cause register
     *engine_p++ = I_MFC0(REG_K0, C0_REG_CAUSE);
 
@@ -373,17 +406,12 @@ bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list, uint32_t agent_e
 
     // Tail: hand over to the RA mirror agent (it jumps to the relocated handler itself),
     // or straight to the relocated game exception handler.
-    if (agent_entry) {
-        // The agent runs from the cart (KSEG1 PI space): out of J range, use lui/ori/jr.
-        *engine_p++ = I_LUI(REG_K0, A_BASE(agent_entry));
-        *engine_p++ = I_ADDIU(REG_K0, REG_K0, A_OFFSET(agent_entry));
-        *engine_p++ = I_JR(REG_K0);
-        *engine_p++ = I_NOP();
-    } else {
-        *engine_p++ = I_J(RELOCATED_EXCEPTION_HANDLER_ADDRESS);
-        *engine_p++ = I_NOP();
-    }
+    // Tail: into the RA agent (which jumps to the relocated handler itself) or straight to it.
+    uint32_t tail_target = agent_entry ? agent_entry : RELOCATED_EXCEPTION_HANDLER_ADDRESS;
+    *engine_p++ = I_J(tail_target);
+    *engine_p++ = I_NOP();
 
+    (void) use_diag;
     uint32_t j_engine_from_handler = I_J((uint32_t)(final_engine_address));
 
     // Copy engine to the final location
@@ -414,6 +442,60 @@ bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list, uint32_t agent_e
     *patcher_p++ = I_ADDIU(REG_T6, REG_T6, -D_CACHE_LINE_SIZE);
     *patcher_p++ = I_BGTZ(REG_T6, -4);
     *patcher_p++ = I_ADDIU(REG_T5, REG_T5, D_CACHE_LINE_SIZE);
+
+    if (agent) {
+        // Copy the RA agent blobs from their staging area into the boot area (after the IPL3
+        // ran, like the engine itself), then zero its state words.
+        const uint32_t blocks[3][3] = {
+            { agent->stage_a, agent->size_a, RA_AGENT_PART_A },
+            { agent->stage_b, agent->size_b, RA_AGENT_PART_B },
+            { agent->stage_c, agent->size_c, RA_AGENT_PART_C },
+        };
+        for (int b = 0; b < 3; b++) {
+            uint32_t src = blocks[b][0], end = blocks[b][0] + blocks[b][1], dst = blocks[b][2];
+            *patcher_p++ = I_LUI(REG_T3, A_BASE(src));
+            *patcher_p++ = I_ADDIU(REG_T3, REG_T3, A_OFFSET(src));
+            *patcher_p++ = I_LUI(REG_T4, A_BASE(end));
+            *patcher_p++ = I_ADDIU(REG_T4, REG_T4, A_OFFSET(end));
+            *patcher_p++ = I_LUI(REG_T5, A_BASE(dst));
+            *patcher_p++ = I_ADDIU(REG_T5, REG_T5, A_OFFSET(dst));
+            *patcher_p++ = I_LW(REG_K1, 0, REG_T3);
+            *patcher_p++ = I_SW(REG_K1, 0, REG_T5);
+            *patcher_p++ = I_ADDIU(REG_T3, REG_T3, 4);
+            *patcher_p++ = I_ADDIU(REG_T5, REG_T5, 4);
+            *patcher_p++ = I_BNE(REG_T3, REG_T4, -5);
+            *patcher_p++ = I_NOP();
+            *patcher_p++ = I_LUI(REG_T5, A_BASE(dst));
+            *patcher_p++ = I_ADDIU(REG_T5, REG_T5, A_OFFSET(dst));
+            *patcher_p++ = I_ORI(REG_T6, REG_ZERO, blocks[b][1] + D_CACHE_LINE_SIZE);
+            *patcher_p++ = I_CACHE(HIT_WRITE_BACK_D, 0, REG_T5);
+            *patcher_p++ = I_CACHE(HIT_INVALIDATE_I, 0, REG_T5);
+            *patcher_p++ = I_ADDIU(REG_T6, REG_T6, -D_CACHE_LINE_SIZE);
+            *patcher_p++ = I_BGTZ(REG_T6, -4);
+            *patcher_p++ = I_ADDIU(REG_T5, REG_T5, D_CACHE_LINE_SIZE);
+        }
+        *patcher_p++ = I_LUI(REG_T5, A_BASE(RA_AGENT_STATE));
+        for (int w = 0; w < 28; w++) { // state 0x10..0x37, ring 0x38..0x77, ring idx 0x78
+            *patcher_p++ = I_SW(REG_ZERO, A_OFFSET(RA_AGENT_STATE) + (w * 4), REG_T5);
+        }
+        if (agent->flags & 4) {
+            *patcher_p++ = I_ORI(REG_T6, REG_ZERO, 1);
+            *patcher_p++ = I_SW(REG_T6, 0x68, REG_T5); // ST_MODE: log only (also set in probe mode)
+        }
+        for (int l = 0; l < 7; l++) {
+            *patcher_p++ = I_CACHE(HIT_WRITE_BACK_D, A_OFFSET(RA_AGENT_STATE) + (l * 16), REG_T5);
+        }
+        // Patcher marker for the PC: cart +0x20 = sum of the first 8 words now at RA_AGENT_PART_C
+        *patcher_p++ = I_LUI(REG_T5, A_BASE(RA_AGENT_PART_C));
+        *patcher_p++ = I_ADDIU(REG_T5, REG_T5, A_OFFSET(RA_AGENT_PART_C));
+        *patcher_p++ = I_LW(REG_T6, 0, REG_T5);
+        for (int w = 1; w < 8; w++) {
+            *patcher_p++ = I_LW(REG_K1, w * 4, REG_T5);
+            *patcher_p++ = I_ADDU(REG_T6, REG_T6, REG_K1);
+        }
+        *patcher_p++ = I_LUI(REG_T5, 0xB380);
+        *patcher_p++ = I_SW(REG_T6, 0x20, REG_T5);
+    }
 
     // Write jump instruction to the exception handler
     *patcher_p++ = I_LUI(REG_K0, A_BASE(EXCEPTION_HANDLER_ADDRESS));

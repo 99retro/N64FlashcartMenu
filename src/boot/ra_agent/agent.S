@@ -1,89 +1,149 @@
-/* Exception-context wrapper, executed from the cart. Entered from the cheat-engine
-   prologue via lui/ori/jr. Saves caller-saved registers on a private stack in low
-   RDRAM, calls ra_agent_tick(), restores, then either swallows the exception (own PI
-   DMA completion) or jumps to the relocated game handler at 0x80000120. */
+/* RetroAchievements RDRAM mirror agent (pure asm, RDRAM-resident, no stack, no Expansion Pak).
+ *
+ * Entered from the cheat-engine prologue on every exception with k0/k1 free.
+ * RULE: the cart (PI bus) is touched ONLY inside a PI-completion interrupt. libultra's
+ * DMA/IO sequence is "spin until PI idle, then write PI registers"; a PI access from an
+ * interrupt landing in between corrupts the game's transfer and hangs it. At a PI
+ * completion the game either just finished its own transfer (its next one will re-check
+ * idle) or ours finished, so issuing our DMA here is safe.
+ *
+ * Layout (RDRAM boot area, unused by retail libultra games):
+ *   0x80000130 part B  (DMA issue)         0x80000190 part C (entry: save regs, ring log)
+ *   0x80000200 part A  (main logic)        state 0x80000010..0x43, ring 0x44..0x63, ring idx 0x64, mode 0x68
+ * Cart control block (PI 0x13800000): +0x100 page list (u32, >=2048 ends), +0x2000 mirror slots.
+ */
 .set noreorder
 .set noat
-#define STACK_TOP 0x800002F8
+/* 64-bit register save slots (sd/ld: the game may be mid ld/sd with 64-bit data in t0-t2) */
+#define ST_T0      0x0010
+#define ST_T1      0x0018
+#define ST_T2      0x0020
+#define ST_PENDING 0x0028
+#define ST_SWALLOW 0x002C
+#define ST_PASS    0x0030         /* DMAs issued */
+#define ST_CURSOR  0x0034
+#define ST_BUDGET  0x0038         /* chained DMAs allowed after a game DMA completion */
+#define ST_EXC     0x003C         /* exceptions seen */
+#define ST_PIINT   0x0040         /* PI completion interrupts seen */
+#define RING       0x0044         /* 8 x packed ExcCode<<27 | EPC[28:2] */
+#define RING_IDX   0x0064
+#define ST_MODE    0x0068         /* debug: non-zero = log only, skip the PI logic */
+#define CHAIN      4
 
-.section .text.entry, "ax"
+.section .agent_c, "ax"
 .global ra_agent_entry
 ra_agent_entry:
-    lui   $k0, %hi(STACK_TOP)
-    addiu $k0, $k0, %lo(STACK_TOP)
-    sd    $sp, -8($k0)
-    addiu $sp, $k0, -0xF0
-    sd    $at, 0x00($sp)
-    sd    $v0, 0x08($sp)
-    sd    $v1, 0x10($sp)
-    sd    $a0, 0x18($sp)
-    sd    $a1, 0x20($sp)
-    sd    $a2, 0x28($sp)
-    sd    $a3, 0x30($sp)
-    sd    $t0, 0x38($sp)
-    sd    $t1, 0x40($sp)
-    sd    $t2, 0x48($sp)
-    sd    $t3, 0x50($sp)
-    sd    $t4, 0x58($sp)
-    sd    $t5, 0x60($sp)
-    sd    $t6, 0x68($sp)
-    sd    $t7, 0x70($sp)
-    sd    $t8, 0x78($sp)
-    sd    $t9, 0x80($sp)
-    sd    $gp, 0x88($sp)
-    sd    $fp, 0x90($sp)
-    sd    $ra, 0x98($sp)
-    mflo  $t0
-    mfhi  $t1
-    sd    $t0, 0xA0($sp)
-    sd    $t1, 0xA8($sp)
-    la    $t0, ra_agent_tick
-    jalr  $t0
+    lui   $k0, 0x8000
+    sd    $t0, ST_T0($k0)
+    sd    $t1, ST_T1($k0)
+    sd    $t2, ST_T2($k0)
+    lw    $t0, ST_EXC($k0)
+    addiu $t0, $t0, 1
+    sw    $t0, ST_EXC($k0)
+    mfc0  $t1, $13                  /* Cause */
+    andi  $t1, $t1, 0x7C
+    sll   $t1, $t1, 25
+    mfc0  $t2, $14                  /* EPC */
+    sll   $t2, $t2, 3
+    srl   $t2, $t2, 5               /* EPC[28:2] */
+    or    $t1, $t1, $t2             /* packed */
+    lw    $t2, RING_IDX($k0)
+    sll   $t0, $t2, 2
+    addu  $t0, $t0, $k0
+    sw    $t1, RING($t0)            /* ring[idx] = packed (RDRAM only) */
+    addiu $t2, $t2, 1
+    andi  $t2, $t2, 7
+    j     agent_main
+     sw   $t2, RING_IDX($k0)
+
+.section .agent_a, "ax"
+.global ra_tramp_a
+agent_main:
+    lui   $k1, 0xA430
+    lw    $t0, 0x08($k1)            /* MI_INTR */
+    andi  $t0, $t0, 0x10            /* PI completion pending? */
+    beqz  $t0, exit_restore
+     lui  $k1, 0xA460
+    lw    $t0, ST_PIINT($k0)
+    addiu $t0, $t0, 1
+    sw    $t0, ST_PIINT($k0)
+    lw    $t1, ST_PENDING($k0)
+    beqz  $t1, game_dma_done
      nop
-    ld    $t0, 0xA0($sp)
-    ld    $t1, 0xA8($sp)
-    mtlo  $t0
-    mthi  $t1
-    move  $k1, $v0
-    ld    $at, 0x00($sp)
-    ld    $v0, 0x08($sp)
-    ld    $v1, 0x10($sp)
-    ld    $a0, 0x18($sp)
-    ld    $a1, 0x20($sp)
-    ld    $a2, 0x28($sp)
-    ld    $a3, 0x30($sp)
-    ld    $t0, 0x38($sp)
-    ld    $t1, 0x40($sp)
-    ld    $t2, 0x48($sp)
-    ld    $t3, 0x50($sp)
-    ld    $t4, 0x58($sp)
-    ld    $t5, 0x60($sp)
-    ld    $t6, 0x68($sp)
-    ld    $t7, 0x70($sp)
-    ld    $t8, 0x78($sp)
-    ld    $t9, 0x80($sp)
-    ld    $gp, 0x88($sp)
-    ld    $fp, 0x90($sp)
-    ld    $ra, 0x98($sp)
-    ld    $sp, 0xE8($sp)
-    bnez  $k1, 1f
+    /* our own DMA finished */
+    sw    $zero, ST_PENDING($k0)
+    ori   $t2, $zero, 2
+    sw    $t2, 0x10($k1)            /* PI_STATUS: clear interrupt */
+    lui   $t2, 0xA430
+    lw    $t2, 0x08($t2)
+    andi  $t2, $t2, 0x2F            /* other MI interrupts still pending? */
+    bnez  $t2, 1f
      nop
+    ori   $t2, $zero, 1
+    sw    $t2, ST_SWALLOW($k0)      /* only ours: swallow this exception */
+1:  lw    $t1, ST_BUDGET($k0)
+    beqz  $t1, exit_restore
+     addiu $t1, $t1, -1
+    j     start_dma
+     sw   $t1, ST_BUDGET($k0)
+game_dma_done:
+    ori   $t1, $zero, CHAIN
+    sw    $t1, ST_BUDGET($k0)
+start_dma:
+    lw    $t0, 0x10($k1)            /* PI_STATUS must be idle */
+    andi  $t0, $t0, 3
+    bnez  $t0, exit_restore
+     lw   $t1, ST_CURSOR($k0)       /* t1 = cursor (slot) */
+    lui   $t2, 0xB380
+    sll   $t0, $t1, 2
+    addu  $t2, $t2, $t0
+    lw    $t0, 0x100($t2)           /* page_list[cursor] (PI read, safe here) */
+    sltiu $t2, $t0, 2048
+    beqz  $t2, wrap
+     sltiu $t2, $t1, 512
+    beqz  $t2, wrap
+     nop
+    addiu $t2, $t1, 1
+    sw    $t2, ST_CURSOR($k0)
+    sll   $t0, $t0, 12              /* RDRAM physical page address */
+    j     do_dma
+     sll  $t1, $t1, 12              /* slot * 4 KiB */
+wrap:
+    sw    $zero, ST_CURSOR($k0)
+exit_restore:
+    ld    $t0, ST_T0($k0)
+    ld    $t1, ST_T1($k0)
+    ld    $t2, ST_T2($k0)
+    lw    $k1, ST_SWALLOW($k0)
+    beqz  $k1, to_game
+     sw   $zero, ST_SWALLOW($k0)
+    eret
+    nop
+to_game:
     lui   $k0, 0x8000
     ori   $k0, $k0, 0x0120
-    jr    $k0
+    jr    $k0                       /* relocated game exception handler */
      nop
-1:  eret
-    nop
 
-/* RDRAM-resident helper (runs fast, not from the PI): write back one 4 KiB page of
-   D-cache so the PI DMA sees current data. a0 = KSEG0 address of the page. */
-.section .ramcode, "ax"
-.global ra_wb_page
-ra_wb_page:
-    addiu $t0, $a0, 0x1000
-1:  cache 0x19, 0($a0)          /* Hit_Writeback_D */
-    addiu $a0, $a0, 16
-    bne   $a0, $t0, 1b
+.section .agent_b, "ax"
+do_dma:
+    lui   $t2, 0x8000
+    or    $t2, $t2, $t0             /* KSEG0 address of the page */
+    addiu $k1, $t2, 0x1000
+2:  cache 0x19, 0($t2)              /* Hit_Writeback_D */
+    addiu $t2, $t2, 16
+    bne   $t2, $k1, 2b
      nop
-    jr    $ra
-     nop
+    lui   $k1, 0xA460
+    sw    $t0, 0x00($k1)            /* PI_DRAM_ADDR */
+    lui   $t2, 0x1380
+    ori   $t2, $t2, 0x2000
+    addu  $t2, $t2, $t1
+    sw    $t2, 0x04($k1)            /* PI_CART_ADDR = mirror slot */
+    ori   $t2, $zero, 0xFFF
+    sw    $t2, 0x08($k1)            /* PI_RD_LEN: RDRAM -> cart, 4 KiB */
+    lw    $t2, ST_PASS($k0)
+    addiu $t2, $t2, 1
+    sw    $t2, ST_PASS($k0)
+    j     exit_restore
+     sw   $t2, ST_PENDING($k0)      /* pending = pass (non-zero) */
