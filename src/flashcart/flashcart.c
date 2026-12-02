@@ -187,6 +187,9 @@ flashcart_err_t flashcart_init (const char **storage_prefix) {
 #ifndef NDEBUG
     // NOTE: Some flashcarts doesn't have USB port, can't throw error here
     debug_init_usblog();
+#else
+    // Release builds still listen on USB: it is how an SC64 Link dongle talks to the menu.
+    usb_initialize();
 #endif
 
     if ((err = flashcart->init()) != FLASHCART_OK) {

@@ -204,6 +204,7 @@ static view_t menu_views[] = {
     { MENU_MODE_CONTROLLER_PAK_DUMP_INFO, view_controller_pak_dump_info_init, view_controller_pak_dump_info_display },
     { MENU_MODE_CONTROLLER_PAK_DUMP_NOTE_INFO, view_controller_pak_note_dump_info_init, view_controller_pak_note_dump_info_display },
     { MENU_MODE_FLASHCART, view_flashcart_info_init, view_flashcart_info_display },
+    { MENU_MODE_LINK, view_link_init, view_link_display },
     { MENU_MODE_LOAD_ROM, view_load_rom_init, view_load_rom_display },
     { MENU_MODE_LOAD_DISK, view_load_disk_init, view_load_disk_display },
     { MENU_MODE_LOAD_EMULATOR, view_load_emulator_init, view_load_emulator_display },
@@ -237,6 +238,9 @@ static view_t *menu_get_view (menu_mode_t id) {
  */
 void menu_run (boot_params_t *boot_params) {
     menu_init(boot_params);
+
+    // Learn early whether an SC64 Link is attached, the answer comes through usb_comm_poll()
+    usb_comm_link_request();
 
     while (true) {
         surface_t *display = display_try_get();
