@@ -52,4 +52,18 @@ void usb_comm_link_request(void);
  */
 const usb_comm_link_status_t *usb_comm_link_status(void);
 
+/**
+ * @brief Result of the last status request (diagnostics).
+ *
+ * @return 1 sent, 0 not sent (no USB capable flashcart or unread data pending), -1 timed out.
+ */
+int usb_comm_link_request_result(void);
+
+/**
+ * @brief Number of status requests made since boot (diagnostics).
+ *
+ * @return Request count.
+ */
+int usb_comm_link_request_count(void);
+
 #endif /* USB_COMM_H__ */

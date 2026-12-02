@@ -1,6 +1,7 @@
 #include "views.h"
 #include "../sound.h"
 #include "../usb_comm.h"
+#include <usb.h>
 
 /** @brief How often the dongle is asked for its status while the view is open. */
 #define LINK_POLL_PERIOD_MS (1000)
@@ -66,7 +67,13 @@ static void draw (menu_t *menu, surface_t *d) {
             "Status:\n"
             "  No Link found\n\n"
             "The SC64 Link is a Wi-Fi dongle plugged into the\n"
-            "USB port of the flashcart.\n"
+            "USB port of the flashcart.\n\n"
+            "Diagnostics:\n"
+            "  USB flashcart type: %d\n"
+            "  Requests sent: %d (last result %d)\n",
+            usb_getcart(),
+            usb_comm_link_request_count(),
+            usb_comm_link_request_result()
         );
     }
 

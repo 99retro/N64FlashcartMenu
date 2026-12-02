@@ -27,6 +27,8 @@
 static usb_comm_link_status_t link_status;
 static uint64_t link_status_time;
 static bool link_status_received;
+static int link_request_result;
+static int link_request_count;
 
 /** @brief The supported USB commands structure. */
 typedef struct {
@@ -250,7 +252,16 @@ void usb_comm_poll (menu_t *menu) {
 }
 
 void usb_comm_link_request (void) {
-    usb_write(DATATYPE_TEXT, "link?", 5);
+    link_request_result = usb_write(DATATYPE_TEXT, "link?", 5);
+    link_request_count += 1;
+}
+
+int usb_comm_link_request_result (void) {
+    return link_request_result;
+}
+
+int usb_comm_link_request_count (void) {
+    return link_request_count;
 }
 
 const usb_comm_link_status_t *usb_comm_link_status (void) {
