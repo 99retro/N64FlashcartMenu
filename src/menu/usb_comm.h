@@ -28,6 +28,17 @@ typedef struct {
     bool clock_synced;
 } usb_comm_link_status_t;
 
+/** @brief How many Wi-Fi networks the SC64 Link reports at most. */
+#define USB_COMM_LINK_MAX_NETWORKS  (8)
+
+/** @brief A Wi-Fi network in range of the SC64 Link. */
+typedef struct {
+    /** @brief Network name. */
+    char name[33];
+    /** @brief Signal in dBm. */
+    int signal;
+} usb_comm_link_network_t;
+
 /**
  * @brief Poll the USB communication subsystem.
  *
@@ -60,6 +71,36 @@ void usb_comm_link_request(void);
  * @return Pointer to the status; `online` is false when no dongle answered recently.
  */
 const usb_comm_link_status_t *usb_comm_link_status(void);
+
+/**
+ * @brief Ask the SC64 Link dongle to look for Wi-Fi networks.
+ *
+ * The list arrives later through usb_comm_poll().
+ */
+void usb_comm_link_scan(void);
+
+/**
+ * @brief Get the Wi-Fi networks found by the last scan.
+ *
+ * @param networks Set to the list of networks.
+ * @return Number of networks, or -1 while the answer has not arrived.
+ */
+int usb_comm_link_networks(const usb_comm_link_network_t **networks);
+
+/**
+ * @brief Ask the SC64 Link dongle to join a Wi-Fi network.
+ *
+ * @param network Network name.
+ * @param password Network password.
+ */
+void usb_comm_link_join(const char *network, const char *password);
+
+/**
+ * @brief Outcome of the last join request.
+ *
+ * @return 1 connected, 0 could not connect, -1 while the answer has not arrived.
+ */
+int usb_comm_link_join_result(void);
 
 /**
  * @brief Result of the last status request (diagnostics).
