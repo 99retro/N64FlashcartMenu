@@ -30,9 +30,16 @@ static uint64_t link_status_time;
 static bool link_status_received;
 static int link_request_result;
 static int link_request_count;
+static usb_comm_link_network_t link_networks[USB_COMM_LINK_MAX_NETWORKS];
+static int link_network_count = -1;
+static int link_join_result = -1;
+
+/** @brief How long the controller is ignored after a remote "press" or "screenshot" command. */
+#define REMOTE_CONTROL_HOLD_MS  (20000)
 
 /** @brief Buttons pressed through the USB "press" command, applied on the next frame. */
 static typeof(((menu_t *) (0))->actions) pending_actions;
+static uint64_t remote_control_until;
 
 /** @brief The supported USB commands structure. */
 typedef struct {
@@ -265,6 +272,8 @@ static void command_press (menu_t *menu) {
         return usb_comm_send_error("Invalid button argument\n");
     }
 
+    remote_control_until = get_ticks_ms() + REMOTE_CONTROL_HOLD_MS;
+
     if (strcmp(button, "up") == 0) {
         pending_actions.go_up = true;
     } else if (strcmp(button, "down") == 0) {
@@ -299,6 +308,7 @@ static void command_press (menu_t *menu) {
 static void command_screenshot (menu_t *menu) {
     char header[48];
 
+    remote_control_until = get_ticks_ms() + REMOTE_CONTROL_HOLD_MS;
     rspq_wait();
     surface_t framebuffer = display_get_current_framebuffer();
     int length = snprintf(header, sizeof(header), "screenshot %u %u %u\n", framebuffer.width, framebuffer.height, framebuffer.stride);
@@ -309,8 +319,62 @@ static void command_screenshot (menu_t *menu) {
     usb_write(DATATYPE_RAWBINARY, framebuffer.buffer, framebuffer.stride * framebuffer.height);
 }
 
+/**
+ * @brief Store the Wi-Fi networks found by the SC64 Link dongle.
+ *
+ * Text after the command id: name|signal|name|signal|...
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_link_networks (menu_t *menu) {
+    char buffer[400];
+    int count = 0;
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return;
+    }
+
+    char *name = buffer;
+    while ((count < USB_COMM_LINK_MAX_NETWORKS) && (name != NULL) && (*name != '\0')) {
+        char *signal = strchr(name, '|');
+        if (signal == NULL) {
+            break;
+        }
+        *signal++ = '\0';
+        char *next = strchr(signal, '|');
+        if (next != NULL) {
+            *next++ = '\0';
+        }
+        snprintf(link_networks[count].name, sizeof(link_networks[count].name), "%s", name);
+        link_networks[count].signal = atoi(signal);
+        count += 1;
+        name = next;
+    }
+
+    link_network_count = count;
+}
+
+/**
+ * @brief Store the outcome of a join request made to the SC64 Link dongle.
+ *
+ * Text after the command id: 1 (connected) or 0 (could not connect).
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_link_wifi_result (menu_t *menu) {
+    char buffer[8];
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return;
+    }
+
+    link_join_result = (atoi(buffer) != 0) ? 1 : 0;
+}
+
 static usb_comm_command_t commands[] = {
     { .id = "reboot", .op = command_reboot },
+    { .id = "link-networks", .op = command_link_networks },
+    { .id = "link-wifi-result", .op = command_link_wifi_result },
     { .id = "press", .op = command_press },
     { .id = "screenshot", .op = command_screenshot },
     { .id = "file-crc", .op = command_file_crc },
@@ -376,6 +440,12 @@ const usb_comm_link_status_t *usb_comm_link_status (void) {
 }
 
 void usb_comm_inject_actions (menu_t *menu) {
+    if (get_ticks_ms() < remote_control_until) {
+        // Someone is driving the menu remotely: ignore the controller meanwhile, a held
+        // or drifting stick would otherwise win on every frame.
+        memset(&menu->actions, 0, sizeof(menu->actions));
+    }
+
     menu->actions.go_up |= pending_actions.go_up;
     menu->actions.go_down |= pending_actions.go_down;
     menu->actions.go_left |= pending_actions.go_left;
@@ -386,4 +456,26 @@ void usb_comm_inject_actions (menu_t *menu) {
     menu->actions.settings |= pending_actions.settings;
     menu->actions.lz_context |= pending_actions.lz_context;
     memset(&pending_actions, 0, sizeof(pending_actions));
+}
+
+void usb_comm_link_scan (void) {
+    link_network_count = -1;
+    usb_write(DATATYPE_TEXT, "link-scan", 9);
+}
+
+int usb_comm_link_networks (const usb_comm_link_network_t **networks) {
+    *networks = link_networks;
+    return link_network_count;
+}
+
+void usb_comm_link_join (const char *network, const char *password) {
+    char buffer[128];
+    int length = snprintf(buffer, sizeof(buffer), "link-wifi\t%s\t%s", network, password);
+
+    link_join_result = -1;
+    usb_write(DATATYPE_TEXT, buffer, length);
+}
+
+int usb_comm_link_join_result (void) {
+    return link_join_result;
 }
