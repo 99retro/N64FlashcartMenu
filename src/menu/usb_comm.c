@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include <libdragon.h>
+#include <miniz.h>
 #include <usb.h>
 
 #include "sound.h"
@@ -206,8 +207,49 @@ static void command_link (menu_t *menu) {
     link_status_received = true;
 }
 
+/**
+ * @brief Report the size and CRC-32 of a file on the storage.
+ *
+ * Text after the command id: path. Answers "crc <path> <size> <crc32>\n", which lets
+ * the sender verify a file written with send-file (or identify one before replacing it).
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_file_crc (menu_t *menu) {
+    FILE *f;
+    char buffer[256];
+    char reply[320];
+    uint8_t data[4096];
+    size_t size = 0;
+    size_t length;
+    mz_ulong crc = mz_crc32(MZ_CRC32_INIT, NULL, 0);
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return usb_comm_send_error("Invalid path argument\n");
+    }
+
+    path_t *path = path_init(menu->storage_prefix, buffer);
+    f = fopen(path_get(path), "rb");
+    path_free(path);
+    if (f == NULL) {
+        return usb_comm_send_error("Couldn't open file\n");
+    }
+    setbuf(f, NULL);
+
+    while ((length = fread(data, 1, sizeof(data), f)) > 0) {
+        crc = mz_crc32(crc, data, length);
+        size += length;
+    }
+    fclose(f);
+
+    length = snprintf(reply, sizeof(reply), "crc %s %u %08lX\n", buffer, (unsigned int) (size), (unsigned long) (crc));
+    usb_purge();
+    usb_write(DATATYPE_TEXT, reply, length);
+}
+
 static usb_comm_command_t commands[] = {
     { .id = "reboot", .op = command_reboot },
+    { .id = "file-crc", .op = command_file_crc },
     { .id = "link", .op = command_link },
     { .id = "send-file", .op = command_receive_file }, // Note that this is a crossover with the `id` related to the PC commands.
     { .id = NULL },
