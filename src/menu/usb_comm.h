@@ -12,14 +12,44 @@
 
 #include "menu_state.h"
 
+/** @brief Status reported by an SC64 Link dongle attached to the flashcart USB port. */
+typedef struct {
+    /** @brief A status report arrived in the last few seconds. */
+    bool online;
+    /** @brief Link firmware version. */
+    char version[16];
+    /** @brief Wi-Fi network name. */
+    char network[40];
+    /** @brief IP address on that network. */
+    char address[20];
+    /** @brief Wi-Fi signal in dBm, 0 when unknown. */
+    int signal;
+    /** @brief The Link has set the flashcart RTC from network time. */
+    bool clock_synced;
+} usb_comm_link_status_t;
+
 /**
  * @brief Poll the USB communication subsystem.
  *
  * This function polls the USB communication subsystem to handle any
- * incoming or outgoing data. It is only available in debug builds.
+ * incoming or outgoing data.
  *
  * @param menu Pointer to the menu structure.
  */
 void usb_comm_poll(menu_t *menu);
+
+/**
+ * @brief Ask the SC64 Link dongle for its status.
+ *
+ * The answer arrives later through usb_comm_poll().
+ */
+void usb_comm_link_request(void);
+
+/**
+ * @brief Get the last status reported by the SC64 Link dongle.
+ *
+ * @return Pointer to the status; `online` is false when no dongle answered recently.
+ */
+const usb_comm_link_status_t *usb_comm_link_status(void);
 
 #endif /* USB_COMM_H__ */

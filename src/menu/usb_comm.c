@@ -9,8 +9,10 @@
 //       (for example replace files on the SD card or reboot menu).
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include <libdragon.h>
 #include <usb.h>
 
 #include "sound.h"
@@ -18,6 +20,13 @@
 #include "utils/utils.h"
 
 #define MAX_FILE_SIZE   MiB(4)
+
+/** @brief How long a status report from the SC64 Link stays valid. */
+#define LINK_STATUS_TTL_MS  (5000)
+
+static usb_comm_link_status_t link_status;
+static uint64_t link_status_time;
+static bool link_status_received;
 
 /** @brief The supported USB commands structure. */
 typedef struct {
@@ -161,8 +170,43 @@ static void command_receive_file (menu_t *menu) {
     }
 }
 
+/**
+ * @brief Store a status report sent by the SC64 Link dongle.
+ *
+ * Text after the command id: version|network|address|signal|clock_synced
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_link (menu_t *menu) {
+    char buffer[128];
+    char *fields[5] = { "", "", "", "0", "0" };
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return;
+    }
+
+    char *field = buffer;
+    for (int i = 0; i < 5 && field != NULL; i++) {
+        char *separator = strchr(field, '|');
+        if (separator != NULL) {
+            *separator = '\0';
+        }
+        fields[i] = field;
+        field = (separator != NULL) ? (separator + 1) : NULL;
+    }
+
+    snprintf(link_status.version, sizeof(link_status.version), "%s", fields[0]);
+    snprintf(link_status.network, sizeof(link_status.network), "%s", fields[1]);
+    snprintf(link_status.address, sizeof(link_status.address), "%s", fields[2]);
+    link_status.signal = atoi(fields[3]);
+    link_status.clock_synced = (atoi(fields[4]) != 0);
+    link_status_time = get_ticks_ms();
+    link_status_received = true;
+}
+
 static usb_comm_command_t commands[] = {
     { .id = "reboot", .op = command_reboot },
+    { .id = "link", .op = command_link },
     { .id = "send-file", .op = command_receive_file }, // Note that this is a crossover with the `id` related to the PC commands.
     { .id = NULL },
 };
@@ -203,4 +247,13 @@ void usb_comm_poll (menu_t *menu) {
             }
         }
     }
+}
+
+void usb_comm_link_request (void) {
+    usb_write(DATATYPE_TEXT, "link?", 5);
+}
+
+const usb_comm_link_status_t *usb_comm_link_status (void) {
+    link_status.online = link_status_received && ((get_ticks_ms() - link_status_time) < LINK_STATUS_TTL_MS);
+    return &link_status;
 }
