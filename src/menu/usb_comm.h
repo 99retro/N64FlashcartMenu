@@ -39,6 +39,15 @@ typedef struct {
 void usb_comm_poll(menu_t *menu);
 
 /**
+ * @brief Apply the buttons pressed through USB to this frame's actions.
+ *
+ * Call it right after the controller actions were read.
+ *
+ * @param menu Pointer to the menu structure.
+ */
+void usb_comm_inject_actions(menu_t *menu);
+
+/**
  * @brief Ask the SC64 Link dongle for its status.
  *
  * The answer arrives later through usb_comm_poll().

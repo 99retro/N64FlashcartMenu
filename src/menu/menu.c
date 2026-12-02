@@ -247,6 +247,7 @@ void menu_run (boot_params_t *boot_params) {
 
         if (display != NULL) {
             actions_update(menu);
+            usb_comm_inject_actions(menu);
 
             view_t *view = menu_get_view(menu->mode);
             if (view && view->show) {
