@@ -31,6 +31,9 @@ static bool link_status_received;
 static int link_request_result;
 static int link_request_count;
 
+/** @brief Buttons pressed through the USB "press" command, applied on the next frame. */
+static typeof(((menu_t *) (0))->actions) pending_actions;
+
 /** @brief The supported USB commands structure. */
 typedef struct {
     /** @brief The command identifier. */
@@ -247,8 +250,69 @@ static void command_file_crc (menu_t *menu) {
     usb_write(DATATYPE_TEXT, reply, length);
 }
 
+/**
+ * @brief Press a button on behalf of the user, on the next frame.
+ *
+ * Text after the command id: up, down, left, right, a, b, r, start or l.
+ * Together with the screenshot command this lets the menu be driven and checked remotely.
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_press (menu_t *menu) {
+    char button[16];
+
+    if (usb_comm_read_string(button, sizeof(button), '\0')) {
+        return usb_comm_send_error("Invalid button argument\n");
+    }
+
+    if (strcmp(button, "up") == 0) {
+        pending_actions.go_up = true;
+    } else if (strcmp(button, "down") == 0) {
+        pending_actions.go_down = true;
+    } else if (strcmp(button, "left") == 0) {
+        pending_actions.go_left = true;
+    } else if (strcmp(button, "right") == 0) {
+        pending_actions.go_right = true;
+    } else if (strcmp(button, "a") == 0) {
+        pending_actions.enter = true;
+    } else if (strcmp(button, "b") == 0) {
+        pending_actions.back = true;
+    } else if (strcmp(button, "r") == 0) {
+        pending_actions.options = true;
+    } else if (strcmp(button, "start") == 0) {
+        pending_actions.settings = true;
+    } else if (strcmp(button, "l") == 0) {
+        pending_actions.lz_context = true;
+    } else {
+        usb_comm_send_error("Unknown button\n");
+    }
+}
+
+/**
+ * @brief Send the frame currently on screen.
+ *
+ * Answers with the text "screenshot <width> <height> <stride>\n" followed by a raw binary
+ * packet with the 16 bit (RGBA 5551, big endian) framebuffer.
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_screenshot (menu_t *menu) {
+    char header[48];
+
+    rspq_wait();
+    surface_t framebuffer = display_get_current_framebuffer();
+    int length = snprintf(header, sizeof(header), "screenshot %u %u %u\n", framebuffer.width, framebuffer.height, framebuffer.stride);
+
+    usb_purge();
+    usb_write(DATATYPE_TEXT, header, length);
+    // The transfer outlasts the library's write timeout, the flashcart finishes it on its own.
+    usb_write(DATATYPE_RAWBINARY, framebuffer.buffer, framebuffer.stride * framebuffer.height);
+}
+
 static usb_comm_command_t commands[] = {
     { .id = "reboot", .op = command_reboot },
+    { .id = "press", .op = command_press },
+    { .id = "screenshot", .op = command_screenshot },
     { .id = "file-crc", .op = command_file_crc },
     { .id = "link", .op = command_link },
     { .id = "send-file", .op = command_receive_file }, // Note that this is a crossover with the `id` related to the PC commands.
@@ -309,4 +373,17 @@ int usb_comm_link_request_count (void) {
 const usb_comm_link_status_t *usb_comm_link_status (void) {
     link_status.online = link_status_received && ((get_ticks_ms() - link_status_time) < LINK_STATUS_TTL_MS);
     return &link_status;
+}
+
+void usb_comm_inject_actions (menu_t *menu) {
+    menu->actions.go_up |= pending_actions.go_up;
+    menu->actions.go_down |= pending_actions.go_down;
+    menu->actions.go_left |= pending_actions.go_left;
+    menu->actions.go_right |= pending_actions.go_right;
+    menu->actions.enter |= pending_actions.enter;
+    menu->actions.back |= pending_actions.back;
+    menu->actions.options |= pending_actions.options;
+    menu->actions.settings |= pending_actions.settings;
+    menu->actions.lz_context |= pending_actions.lz_context;
+    memset(&pending_actions, 0, sizeof(pending_actions));
 }
