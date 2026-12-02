@@ -10,7 +10,7 @@
  * Layout (RDRAM boot area, unused by retail libultra games):
  *   0x80000130 part B  (DMA issue)         0x80000190 part C (entry: save regs, ring log)
  *   0x80000200 part A  (main logic)        state 0x80000010..0x43, ring 0x44..0x63, ring idx 0x64, mode 0x68
- * Cart control block (PI 0x13800000): +0x100 page list (u32, >=2048 ends), +0x2000 mirror slots.
+ * Cart control block (PI 0x13800000): +0x18 usb_lock (PC), +0x100 page list (u32, >=2048 ends), +0x2000 mirror slots.
  */
 .set noreorder
 .set noat
@@ -28,7 +28,7 @@
 #define RING       0x0044         /* 8 x packed ExcCode<<27 | EPC[28:2] */
 #define RING_IDX   0x0064
 #define ST_MODE    0x0068         /* debug: non-zero = log only, skip the PI logic */
-#define CHAIN      4
+#define CHAIN      0          /* never chain: the game PI thread spins on our DMA and writes PI regs right when it ends */
 
 .section .agent_c, "ax"
 .global ra_agent_entry
@@ -44,9 +44,14 @@ ra_agent_entry:
     andi  $t1, $t1, 0x7C
     sll   $t1, $t1, 25
     mfc0  $t2, $14                  /* EPC */
-    sll   $t2, $t2, 3
-    srl   $t2, $t2, 5               /* EPC[28:2] */
-    or    $t1, $t1, $t2             /* packed */
+    sll   $t2, $t2, 7
+    srl   $t2, $t2, 9               /* EPC[24:2] -> bits 22:0 */
+    or    $t1, $t1, $t2
+    lui   $t2, 0xA460
+    lw    $t2, 0x10($t2)            /* PI_STATUS */
+    andi  $t2, $t2, 0xF
+    sll   $t2, $t2, 23              /* PI_STATUS[3:0] -> bits 26:23 */
+    or    $t1, $t1, $t2             /* packed: ExcCode<<27 | PI_STATUS<<23 | EPC[24:2] */
     lw    $t2, RING_IDX($k0)
     sll   $t0, $t2, 2
     addu  $t0, $t0, $k0
@@ -93,8 +98,10 @@ start_dma:
     lw    $t0, 0x10($k1)            /* PI_STATUS must be idle */
     andi  $t0, $t0, 3
     bnez  $t0, exit_restore
+     lui  $t2, 0xB380
+    lw    $t0, 0x18($t2)            /* USB lock set by the PC while it reads the mirror */
+    bnez  $t0, exit_restore
      lw   $t1, ST_CURSOR($k0)       /* t1 = cursor (slot) */
-    lui   $t2, 0xB380
     sll   $t0, $t1, 2
     addu  $t2, $t2, $t0
     lw    $t0, 0x100($t2)           /* page_list[cursor] (PI read, safe here) */
