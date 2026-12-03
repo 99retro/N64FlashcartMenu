@@ -11,6 +11,7 @@
 #include "ra_mirror.h"
 
 #define ROM_PI_ADDRESS (0x10000000)
+#define RA_MIRROR_MAGIC "SC64RA03" /* control block layout the Link expects, see boot/ra_agent/agent.S */
 
 void ra_mirror_diag (uint32_t enabled, uint32_t expanded, int64_t rom_size) {
     static uint32_t diag[8] __attribute__((aligned(16)));
@@ -32,20 +33,19 @@ void ra_mirror_diag (uint32_t enabled, uint32_t expanded, int64_t rom_size) {
 }
 
 bool ra_mirror_prepare (uint32_t rom_size) {
-    // The agent writes RDRAM pages into cart SDRAM through the PI: ROM writes must stay enabled
+    // The agent writes RDRAM ranges into cart SDRAM through the PI: ROM writes must stay enabled
     // for the whole game session (the PC bridge also forces it from the USB side).
     sc64_error_t err = sc64_ll_set_config(CFG_ID_ROM_WRITE_ENABLE, true);
     if (err != SC64_OK) {
         return false;
     }
-    // Control block: 4 KiB header area (magic, rom_size, tick, list_gen, empty page list).
+    // Control block: 4 KiB header area (magic, rom_size, list_gen, empty range list), see agent.S.
     static uint32_t header[0x1000 / 4] __attribute__((aligned(16)));
     memset(header, 0, sizeof(header));
-    memcpy(&header[0], "SC64RA02", 8);
+    memcpy(&header[0], RA_MIRROR_MAGIC, 8);
     header[2] = rom_size;   // +0x08 rom_size
-    header[3] = 0;          // +0x0C agent_tick
-    header[4] = 0;          // +0x10 list_gen
-    header[0x100 / 4] = 0xFFFFFFFF; // empty page list terminator
+    header[4] = 0;          // +0x10 list_gen (the Link's)
+    memset(&header[0x400 / 4], 0xFF, 0x400); // +0x400 range list: empty, the agent copies nothing
     data_cache_hit_writeback(header, sizeof(header));
     dma_write_raw_async(header, ROM_PI_ADDRESS + RA_MIRROR_BASE, sizeof(header));
     dma_wait();
@@ -53,7 +53,7 @@ bool ra_mirror_prepare (uint32_t rom_size) {
     data_cache_hit_writeback_invalidate(check, sizeof(check));
     dma_read_raw_async(check, ROM_PI_ADDRESS + RA_MIRROR_BASE, 16);
     dma_wait();
-    bool ok = (memcmp(check, "SC64RA02", 8) == 0);
+    bool ok = (memcmp(check, RA_MIRROR_MAGIC, 8) == 0);
     sc64_ra_mirror_keep_rom_write(ok);
     return ok;
 }
