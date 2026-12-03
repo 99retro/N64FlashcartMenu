@@ -48,6 +48,16 @@ frame buffer (3 ms for a 240 x 32 box).
 The agent occupies four gaps of the boot area: `0x80000090` (overlay), `0x80000130` (hand back),
 `0x80000190` (entry) and `0x80000200` (snapshot), with its state at `0x80000010`-`0x57`.
 
+### Leaving the game
+
+From revision 3 the agent can be asked to give the console up. With the top bit of `+0x800` set,
+the rest of the word is the offset in the control block of code to run: the agent jumps to it
+straight in cart memory (`0xB3800000 +` offset), with exceptions masked and the PI idle, and never
+comes back. The SC64 Link puts there a routine that silences the console, switches the
+cartridge back to its bootloader and runs the bootloader's IPL3, which is what the console does
+when its reset button is pressed; the menu comes up again. No part of the game is patched for
+this, and nothing happens until the Link asks.
+
 ### Why it must not let a transfer outlive the exception
 
 The first agent started one 4 KiB DMA per game PI interrupt and returned. Its completion

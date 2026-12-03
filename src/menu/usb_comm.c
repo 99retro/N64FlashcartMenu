@@ -459,7 +459,7 @@ static void command_link_ra_items (menu_t *menu) {
  * The Link compares it with the revision of the menu image it holds to decide whether the
  * menu on the storage is out of date.
  */
-#define LINK_MENU_REVISION  "4"
+#define LINK_MENU_REVISION  "5"
 
 /**
  * @brief Tell the SC64 Link which commands this menu knows. Answer: "version <revision>".

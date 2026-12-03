@@ -10,7 +10,7 @@
 #include <stdint.h>
 
 /** @brief Cart SDRAM offset of the control block shared with the SC64 Link (layout: ra_agent/agent.S). */
-#define RA_AGENT_REVISION (2)           /**< told to the Link at control block +0x0C; 2: draws overlays */
+#define RA_AGENT_REVISION (3)           /**< told to the Link at control block +0x0C; 2: draws overlays, 3: leaves the game when asked */
 #define RA_MIRROR_BASE (0x03800000)
 /** @brief Final RDRAM addresses (libultra boot area, unused by retail games). */
 #define RA_AGENT_PART_A (0x80000200)   /**< entry, <= 256 bytes */

@@ -6,6 +6,8 @@
  *             memory into a snapshot in cart memory, where the Link reads them over USB.
  *   overlay   while the Link has one up (an "achievement unlocked" box), copy its pixels
  *             from cart memory into each frame buffer the game puts on screen.
+ *   leave     when the Link asks, jump into code it has put in cart memory and never come
+ *             back (it takes the console to the cartridge's menu, see the Link's leave.S).
  *
  * RULE: every cart (PI) access starts and ends inside one exception, and the PI is handed
  * back exactly as it was found. The game never sees a transfer of ours in flight, never
@@ -30,7 +32,9 @@
  * Cart control block (PI 0x13800000):
  *   +0x400   u32[256] snapshot ranges: RDRAM address (multiple of 16) | 16-byte blocks - 1;
  *            anything with a non-zero top byte ends the list
- *   +0x800   u32 overlay: offset in this block of the row list in use (0x900, 0xA00), 0: none
+ *   +0x800   u32 overlay: offset in this block of the row list in use (0x900, 0xA00), 0: none.
+ *            With the top bit set (revision 3): leave the game, running the code at that
+ *            offset in this block straight from the cart
  *   +0x804   u32 VI_WIDTH the overlay was laid out for; any other video mode gets none
  *   +0x900.. u32 pairs, 32 at most: byte offset from VI_ORIGIN, length - 1; negative ends
  *   +0x10000 snapshot: the ranges, back to back, in list order
@@ -81,6 +85,9 @@ ra_agent_entry:
 to_game:
     ori   $k0, $k0, 0x0120
     jr    $k0                       /* relocated game exception handler */
+     nop
+leave:                              /* the PI is idle, exceptions are masked; nothing to hand back */
+    jr    $t1
      nop
 
 .section .agent_a, "ax"
@@ -155,7 +162,8 @@ overlay:
     lw    $t1, ST_OVL($k0)
     beqz  $t1, hand_back
      lui  $t2, 0xB380
-    addu  $t1, $t1, $t2             /* row list (CPU address) */
+    bltz  $t1, leave                /* top bit: not a row list, code to run */
+     or   $t1, $t1, $t2             /* row list, or that code (CPU address) */
     lui   $t0, 0xA440
     lw    $t3, 0x08($t0)            /* VI_WIDTH */
     lw    $t2, 0x0804($t2)          /* the width it was laid out for (PI read) */
