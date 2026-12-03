@@ -446,12 +446,13 @@ bool cheats_install (cic_type_t cic_type, uint32_t *cheat_list, const void *agen
     if (agent) {
         // Copy the RA agent blobs from their staging area into the boot area (after the IPL3
         // ran, like the engine itself), then zero its state words.
-        const uint32_t blocks[3][3] = {
+        const uint32_t blocks[4][3] = {
             { agent->stage_a, agent->size_a, RA_AGENT_PART_A },
             { agent->stage_b, agent->size_b, RA_AGENT_PART_B },
             { agent->stage_c, agent->size_c, RA_AGENT_PART_C },
+            { agent->stage_d, agent->size_d, RA_AGENT_PART_D },
         };
-        for (int b = 0; b < 3; b++) {
+        for (int b = 0; b < 4; b++) {
             uint32_t src = blocks[b][0], end = blocks[b][0] + blocks[b][1], dst = blocks[b][2];
             *patcher_p++ = I_LUI(REG_T3, A_BASE(src));
             *patcher_p++ = I_ADDIU(REG_T3, REG_T3, A_OFFSET(src));

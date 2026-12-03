@@ -32,6 +32,10 @@ void ra_mirror_diag (uint32_t enabled, uint32_t expanded, int64_t rom_size) {
     io_write(ROM_PI_ADDRESS + RA_MIRROR_BASE + 0x80, 0x10BADA55);
 }
 
+void cart_memory_write_enable (bool enabled) {
+    sc64_ll_set_config(CFG_ID_ROM_WRITE_ENABLE, enabled);
+}
+
 bool ra_mirror_prepare (uint32_t rom_size) {
     // The agent writes RDRAM ranges into cart SDRAM through the PI: ROM writes must stay enabled
     // for the whole game session (the PC bridge also forces it from the USB side).
@@ -44,6 +48,7 @@ bool ra_mirror_prepare (uint32_t rom_size) {
     memset(header, 0, sizeof(header));
     memcpy(&header[0], RA_MIRROR_MAGIC, 8);
     header[2] = rom_size;   // +0x08 rom_size
+    header[3] = RA_AGENT_REVISION; // +0x0C what this agent can do
     header[4] = 0;          // +0x10 list_gen (the Link's)
     memset(&header[0x400 / 4], 0xFF, 0x400); // +0x400 range list: empty, the agent copies nothing
     data_cache_hit_writeback(header, sizeof(header));

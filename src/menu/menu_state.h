@@ -133,6 +133,7 @@ typedef struct {
 
     struct {
         path_t *rom_path;
+        path_t *usb_path;       /**< ROM to open next, asked for over USB; NULL otherwise */
         rom_info_t rom_info;
         disk_slot_t disk_slots;
         int32_t load_history_id;

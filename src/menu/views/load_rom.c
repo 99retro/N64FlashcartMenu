@@ -1026,7 +1026,10 @@ void view_load_rom_init (menu_t *menu) {
             path_free(menu->load.rom_path);
         }
 
-        if(menu->load.load_history_id != -1) {
+        if (menu->load.usb_path) {          // asked for over USB (SC64 Link)
+            menu->load.rom_path = menu->load.usb_path;
+            menu->load.usb_path = NULL;
+        } else if(menu->load.load_history_id != -1) {
             menu->load.rom_path = path_clone(menu->bookkeeping.history_items[menu->load.load_history_id].primary_path);
         } else if(menu->load.load_favorite_id != -1) {
             menu->load.rom_path = path_clone(menu->bookkeeping.favorite_items[menu->load.load_favorite_id].primary_path);

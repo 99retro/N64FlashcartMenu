@@ -39,6 +39,37 @@ typedef struct {
     int signal;
 } usb_comm_link_network_t;
 
+/** @brief RetroAchievements on the SC64 Link, as it last reported it. */
+typedef struct {
+    /** @brief A report arrived since boot. */
+    bool valid;
+    /** @brief Achievements are being tracked (off: games run untouched). */
+    bool enabled;
+    /** @brief Account the Link is logged in with, empty when it is not. */
+    char user[33];
+    /** @brief Login asked for from here: 0 idle or done, 1 in progress, 2 failed. */
+    int login;
+    /** @brief Last game the Link tracked, empty when none. */
+    char game[49];
+    /** @brief Achievements unlocked in that game. */
+    int unlocked;
+    /** @brief Achievements that game has. */
+    int total;
+    /** @brief Entries of its achievement list that can be asked for. */
+    int items;
+} usb_comm_ra_status_t;
+
+/** @brief How many achievements the SC64 Link sends per request. */
+#define USB_COMM_RA_PAGE    (10)
+
+/** @brief One achievement of the last game the Link tracked. */
+typedef struct {
+    bool unlocked;
+    int points;
+    char title[49];
+    char description[105];
+} usb_comm_ra_item_t;
+
 /**
  * @brief Poll the USB communication subsystem.
  *
@@ -115,5 +146,55 @@ int usb_comm_link_request_result(void);
  * @return Request count.
  */
 int usb_comm_link_request_count(void);
+
+/**
+ * @brief Ask the SC64 Link for its RetroAchievements state.
+ *
+ * The answer arrives later through usb_comm_poll().
+ */
+void usb_comm_ra_request(void);
+
+/**
+ * @brief Get the RetroAchievements state last reported by the SC64 Link.
+ *
+ * @return Pointer to the state; `valid` is false until a report arrived.
+ */
+const usb_comm_ra_status_t *usb_comm_ra_status(void);
+
+/**
+ * @brief Turn achievement tracking on the SC64 Link on or off.
+ *
+ * @param enabled true to track achievements.
+ */
+void usb_comm_ra_enable(bool enabled);
+
+/**
+ * @brief Log the SC64 Link in to RetroAchievements.
+ *
+ * The outcome shows up in the `login` and `user` fields of the state.
+ *
+ * @param user Account name.
+ * @param password Account password; the Link keeps a token, not the password.
+ */
+void usb_comm_ra_login(const char *user, const char *password);
+
+/** @brief Log the SC64 Link out of RetroAchievements. */
+void usb_comm_ra_logout(void);
+
+/**
+ * @brief Ask the SC64 Link for a page of the achievement list.
+ *
+ * @param first Index of the first achievement wanted.
+ */
+void usb_comm_ra_list(int first);
+
+/**
+ * @brief Get the page of the achievement list that arrived last.
+ *
+ * @param items Set to the achievements.
+ * @param first Set to the index of the first one.
+ * @return Number of achievements, or -1 while the answer has not arrived.
+ */
+int usb_comm_ra_items(const usb_comm_ra_item_t **items, int *first);
 
 #endif /* USB_COMM_H__ */

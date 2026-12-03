@@ -12,12 +12,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <fatfs/ff.h>
 #include <libdragon.h>
 #include <miniz.h>
 #include <usb.h>
 
+#include "path.h"
+#include "ra_mirror.h"
 #include "sound.h"
 #include "usb_comm.h"
+#include "utils/fs.h"
 #include "utils/utils.h"
 
 #define MAX_FILE_SIZE   MiB(4)
@@ -33,6 +37,10 @@ static int link_request_count;
 static usb_comm_link_network_t link_networks[USB_COMM_LINK_MAX_NETWORKS];
 static int link_network_count = -1;
 static int link_join_result = -1;
+static usb_comm_ra_status_t ra_status;
+static usb_comm_ra_item_t ra_items[USB_COMM_RA_PAGE];
+static int ra_item_count = -1;
+static int ra_item_first;
 
 /** @brief How long the controller is ignored after a remote "press" or "screenshot" command. */
 #define REMOTE_CONTROL_HOLD_MS  (20000)
@@ -371,8 +379,376 @@ static void command_link_wifi_result (menu_t *menu) {
     link_join_result = (atoi(buffer) != 0) ? 1 : 0;
 }
 
+/**
+ * @brief Cut the next field off a separated list.
+ *
+ * @param cursor Where the list goes on; set to NULL after its last field.
+ * @param separator Character between fields.
+ * @return The field, an empty string when the list is over.
+ */
+static char *next_field (char **cursor, char separator) {
+    char *field = *cursor;
+    if (field == NULL) {
+        return "";
+    }
+    char *end = strchr(field, separator);
+    if (end != NULL) {
+        *end = '\0';
+    }
+    *cursor = (end != NULL) ? (end + 1) : NULL;
+    return field;
+}
+
+/**
+ * @brief Store the RetroAchievements state sent by the SC64 Link dongle.
+ *
+ * Text after the command id: enabled|user|login|game|unlocked|total|items
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_link_ra (menu_t *menu) {
+    char buffer[200];
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return;
+    }
+
+    char *cursor = buffer;
+    ra_status.enabled = (atoi(next_field(&cursor, '|')) != 0);
+    snprintf(ra_status.user, sizeof(ra_status.user), "%s", next_field(&cursor, '|'));
+    ra_status.login = atoi(next_field(&cursor, '|'));
+    snprintf(ra_status.game, sizeof(ra_status.game), "%s", next_field(&cursor, '|'));
+    ra_status.unlocked = atoi(next_field(&cursor, '|'));
+    ra_status.total = atoi(next_field(&cursor, '|'));
+    ra_status.items = atoi(next_field(&cursor, '|'));
+    ra_status.valid = true;
+}
+
+/**
+ * @brief Store a page of the achievement list sent by the SC64 Link dongle.
+ *
+ * Text after the command id: first|item|item|... where an item is
+ * unlocked<TAB>points<TAB>title<TAB>description
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_link_ra_items (menu_t *menu) {
+    static char buffer[2048];
+    int count = 0;
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return;
+    }
+
+    char *cursor = buffer;
+    ra_item_first = atoi(next_field(&cursor, '|'));
+    while ((count < USB_COMM_RA_PAGE) && (cursor != NULL) && (*cursor != '\0')) {
+        char *item = next_field(&cursor, '|');
+        usb_comm_ra_item_t *out = &ra_items[count++];
+        out->unlocked = (atoi(next_field(&item, '\t')) != 0);
+        out->points = atoi(next_field(&item, '\t'));
+        snprintf(out->title, sizeof(out->title), "%s", next_field(&item, '\t'));
+        snprintf(out->description, sizeof(out->description), "%s", next_field(&item, '\t'));
+    }
+    ra_item_count = count;
+}
+
+/**
+ * @brief What this menu can do for the SC64 Link; raised whenever a command is added or changed.
+ *
+ * The Link compares it with the revision of the menu image it holds to decide whether the
+ * menu on the storage is out of date.
+ */
+#define LINK_MENU_REVISION  "4"
+
+/**
+ * @brief Tell the SC64 Link which commands this menu knows. Answer: "version <revision>".
+ */
+static void command_version (menu_t *menu) {
+    usb_purge();
+    usb_write(DATATYPE_TEXT, "version " LINK_MENU_REVISION, 8 + sizeof(LINK_MENU_REVISION) - 1);
+}
+
+/**
+ * File access for the SC64 Link (its web interface manages the storage through it).
+ *
+ * Requests are small texts; whatever is bigger than that (a directory listing, file data in
+ * either direction) goes through a staging area in cart memory that both sides can reach:
+ * the Link over USB, the menu through the PI. Every request is answered with
+ * "fs ok <number> [<number>]" or "fs err <reason>".
+ */
+#define FS_STAGE_ADDRESS    (0x12000000)        /* cart memory + 32 MiB, far above the menu ROM */
+#define FS_STAGE_SIZE       (1024 * 1024)
+#define FS_BUFFER_SIZE      (32 * 1024)
+
+static uint8_t fs_buffer[FS_BUFFER_SIZE] __attribute__((aligned(16)));
+
+static void fs_reply (const char *status, long long first, long long second, const char *text) {
+    char reply[160];
+    int length = snprintf(reply, sizeof(reply), "fs %s %lld %lld %s", status, first, second, text);
+
+    usb_purge();
+    usb_write(DATATYPE_TEXT, reply, MIN(length, (int) (sizeof(reply) - 1)));
+}
+
+/** @brief Copy the first bytes of fs_buffer to the staging area (the PI moves whole 16-bit words). */
+static void fs_stage_write (size_t offset, size_t length) {
+    if (length == 0) {
+        return;     // an empty directory or file; a transfer of nothing is an assertion in libdragon
+    }
+    length = (length + 1) & ~1;
+    data_cache_hit_writeback(fs_buffer, length);
+    dma_write_raw_async(fs_buffer, FS_STAGE_ADDRESS + offset, length);
+    dma_wait();
+}
+
+/** @brief Stage the listing text gathered so far; an odd length gets an empty line to stay on a word. */
+static size_t fs_stage_text (size_t staged, size_t length) {
+    if (length & 1) {
+        fs_buffer[length++] = '\n';
+    }
+    fs_stage_write(staged, length);
+    return staged + length;
+}
+
+/** @brief Read the rest of the request and turn its last argument into a storage path. */
+static path_t *fs_arguments (menu_t *menu, char *buffer, size_t size, int numbers, long *values) {
+    if (usb_comm_read_string(buffer, size, '\0')) {
+        return NULL;
+    }
+    char *cursor = buffer;
+    for (int i = 0; i < numbers; i++) {
+        values[i] = strtol(cursor, &cursor, 10);
+        if (*cursor != ' ') {
+            return NULL;
+        }
+        cursor += 1;
+    }
+    if ((*cursor != '/') || (strstr(cursor, "..") != NULL)) {
+        return NULL;
+    }
+    return path_init(menu->storage_prefix, cursor);
+}
+
+/**
+ * @brief List a directory into the staging area.
+ *
+ * Text after the command id: path. One line per entry: D or F, TAB, size, TAB, name.
+ * Answer: bytes of listing, number of entries.
+ */
+static void command_fs_ls (menu_t *menu) {
+    char buffer[300];
+    dir_t info;
+    size_t length = 0;
+    size_t staged = 0;
+    int entries = 0;
+
+    path_t *path = fs_arguments(menu, buffer, sizeof(buffer), 0, NULL);
+    if (path == NULL) {
+        return fs_reply("err", 0, 0, "Invalid path");
+    }
+    // (No directory_exists() here: it says no to the root of the storage.)
+    int result = dir_findfirst(path_get(path), &info);
+    if (result < -1) {
+        path_free(path);
+        return fs_reply("err", 0, 0, "No such directory");
+    }
+
+    cart_memory_write_enable(true);
+    for (; result == 0; result = dir_findnext(path_get(path), &info)) {
+        if ((length + 300) > FS_BUFFER_SIZE) {
+            if ((staged + FS_BUFFER_SIZE) > FS_STAGE_SIZE) {
+                break;
+            }
+            staged = fs_stage_text(staged, length);
+            length = 0;
+        }
+        length += snprintf(
+            (char *) (fs_buffer) + length, 300, "%c\t%lld\t%.255s\n",
+            (info.d_type == DT_DIR) ? 'D' : 'F', (long long) (info.d_size), info.d_name
+        );
+        entries += 1;
+    }
+    staged = fs_stage_text(staged, length);
+    cart_memory_write_enable(false);
+    path_free(path);
+
+    fs_reply("ok", staged, entries, "");
+}
+
+/**
+ * @brief Copy part of a file to the staging area.
+ *
+ * Text after the command id: offset, length, path. Answer: bytes copied, size of the file.
+ */
+static void command_fs_get (menu_t *menu) {
+    char buffer[300];
+    long values[2];
+    size_t done = 0;
+
+    path_t *path = fs_arguments(menu, buffer, sizeof(buffer), 2, values);
+    if ((path == NULL) || (values[0] < 0) || (values[1] < 0) || (values[1] > FS_STAGE_SIZE)) {
+        path_free(path);
+        return fs_reply("err", 0, 0, "Invalid arguments");
+    }
+    int64_t size = file_get_size(path_get(path));
+    FILE *f = fopen(path_get(path), "rb");
+    path_free(path);
+    if (f == NULL) {
+        return fs_reply("err", 0, 0, "Could not open the file");
+    }
+    setbuf(f, NULL);
+
+    cart_memory_write_enable(true);
+    if (fseek(f, values[0], SEEK_SET) == 0) {
+        while (done < (size_t) (values[1])) {
+            size_t length = fread(fs_buffer, 1, MIN((size_t) (values[1]) - done, FS_BUFFER_SIZE), f);
+            if (length == 0) {
+                break;
+            }
+            fs_stage_write(done, length);
+            done += length;
+        }
+    }
+    cart_memory_write_enable(false);
+    fclose(f);
+
+    fs_reply("ok", done, size, "");
+}
+
+/**
+ * @brief Write part of a file from the staging area.
+ *
+ * Text after the command id: offset, length, path. Offset 0 creates or empties the file,
+ * anything else has to continue where the file ends. Answer: bytes written.
+ */
+static void command_fs_put (menu_t *menu) {
+    char buffer[300];
+    long values[2];
+    size_t done = 0;
+
+    path_t *path = fs_arguments(menu, buffer, sizeof(buffer), 2, values);
+    if ((path == NULL) || (values[0] < 0) || (values[1] < 0) || (values[1] > FS_STAGE_SIZE)) {
+        path_free(path);
+        return fs_reply("err", 0, 0, "Invalid arguments");
+    }
+    if ((values[0] > 0) && (file_get_size(path_get(path)) != values[0])) {
+        path_free(path);
+        return fs_reply("err", 0, 0, "The file is not that long");
+    }
+    FILE *f = fopen(path_get(path), (values[0] == 0) ? "wb" : "ab");
+    path_free(path);
+    if (f == NULL) {
+        return fs_reply("err", 0, 0, "Could not create the file");
+    }
+    setbuf(f, NULL);
+
+    while (done < (size_t) (values[1])) {
+        size_t length = MIN((size_t) (values[1]) - done, FS_BUFFER_SIZE);
+        data_cache_hit_writeback_invalidate(fs_buffer, FS_BUFFER_SIZE);
+        dma_read_raw_async(fs_buffer, FS_STAGE_ADDRESS + done, (length + 1) & ~1);
+        dma_wait();
+        if (fwrite(fs_buffer, 1, length, f) != length) {
+            break;
+        }
+        done += length;
+    }
+    if ((fclose(f) != 0) || (done != (size_t) (values[1]))) {
+        return fs_reply("err", done, 0, "Could not write (storage full?)");
+    }
+
+    fs_reply("ok", done, 0, "");
+}
+
+/** @brief Delete a file or an empty directory. Text after the command id: path. */
+static void command_fs_rm (menu_t *menu) {
+    char buffer[300];
+
+    path_t *path = fs_arguments(menu, buffer, sizeof(buffer), 0, NULL);
+    if (path == NULL) {
+        return fs_reply("err", 0, 0, "Invalid path");
+    }
+    int result = remove(path_get(path));
+    path_free(path);
+
+    fs_reply((result == 0) ? "ok" : "err", 0, 0, (result == 0) ? "" : "Could not delete (a directory has to be empty)");
+}
+
+/** @brief Create a directory, parents included. Text after the command id: path. */
+static void command_fs_mkdir (menu_t *menu) {
+    char buffer[300];
+
+    path_t *path = fs_arguments(menu, buffer, sizeof(buffer), 0, NULL);
+    if (path == NULL) {
+        return fs_reply("err", 0, 0, "Invalid path");
+    }
+    bool failed = directory_create(path_get(path));
+    path_free(path);
+
+    fs_reply(failed ? "err" : "ok", 0, 0, failed ? "Could not create the directory" : "");
+}
+
+/** @brief Rename or move. Text after the command id: path, TAB, new path. */
+static void command_fs_mv (menu_t *menu) {
+    char buffer[600];
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return fs_reply("err", 0, 0, "Invalid arguments");
+    }
+    char *target = strchr(buffer, '\t');
+    if ((target == NULL) || (buffer[0] != '/') || (target[1] != '/') || (strstr(buffer, "..") != NULL)) {
+        return fs_reply("err", 0, 0, "Invalid arguments");
+    }
+    *target++ = '\0';
+    // The C library has no rename() for this file system; FatFs has. The storage is its volume 0.
+    char from[320];
+    char to[320];
+    snprintf(from, sizeof(from), "0:%s", buffer);
+    snprintf(to, sizeof(to), "0:%s", target);
+    bool renamed = (f_rename(from, to) == FR_OK);
+
+    fs_reply(renamed ? "ok" : "err", 0, 0, renamed ? "" : "Could not rename (the new name may exist)");
+}
+
+/**
+ * @brief Open the screen of a ROM, as if it had been picked in the file browser.
+ *
+ * Text after the command id: path. From there "press a" starts the game.
+ */
+static void command_launch (menu_t *menu) {
+    char buffer[300];
+
+    path_t *path = fs_arguments(menu, buffer, sizeof(buffer), 0, NULL);
+    if (path == NULL) {
+        return fs_reply("err", 0, 0, "Invalid path");
+    }
+    if (!file_exists(path_get(path))) {
+        path_free(path);
+        return fs_reply("err", 0, 0, "No such file");
+    }
+    if (menu->load.usb_path) {
+        path_free(menu->load.usb_path);
+    }
+    menu->load.usb_path = path;
+    menu->load.load_history_id = -1;
+    menu->load.load_favorite_id = -1;
+    menu->next_mode = MENU_MODE_LOAD_ROM;
+
+    fs_reply("ok", 0, 0, "");
+}
+
 static usb_comm_command_t commands[] = {
     { .id = "reboot", .op = command_reboot },
+    { .id = "version", .op = command_version },
+    { .id = "fs-ls", .op = command_fs_ls },
+    { .id = "fs-get", .op = command_fs_get },
+    { .id = "fs-put", .op = command_fs_put },
+    { .id = "fs-rm", .op = command_fs_rm },
+    { .id = "fs-mkdir", .op = command_fs_mkdir },
+    { .id = "fs-mv", .op = command_fs_mv },
+    { .id = "launch", .op = command_launch },
+    { .id = "link-ra", .op = command_link_ra },
+    { .id = "link-ra-items", .op = command_link_ra_items },
     { .id = "link-networks", .op = command_link_networks },
     { .id = "link-wifi-result", .op = command_link_wifi_result },
     { .id = "press", .op = command_press },
@@ -478,4 +854,42 @@ void usb_comm_link_join (const char *network, const char *password) {
 
 int usb_comm_link_join_result (void) {
     return link_join_result;
+}
+
+void usb_comm_ra_request (void) {
+    usb_write(DATATYPE_TEXT, "link-ra?", 8);
+}
+
+const usb_comm_ra_status_t *usb_comm_ra_status (void) {
+    return &ra_status;
+}
+
+void usb_comm_ra_enable (bool enabled) {
+    usb_write(DATATYPE_TEXT, enabled ? "link-ra-enable 1" : "link-ra-enable 0", 16);
+}
+
+void usb_comm_ra_login (const char *user, const char *password) {
+    char buffer[128];
+    int length = snprintf(buffer, sizeof(buffer), "link-ra-login\t%s\t%s", user, password);
+
+    ra_status.login = 1;
+    usb_write(DATATYPE_TEXT, buffer, length);
+}
+
+void usb_comm_ra_logout (void) {
+    usb_write(DATATYPE_TEXT, "link-ra-logout", 14);
+}
+
+void usb_comm_ra_list (int first) {
+    char buffer[32];
+    int length = snprintf(buffer, sizeof(buffer), "link-ra-list %d", first);
+
+    ra_item_count = -1;
+    usb_write(DATATYPE_TEXT, buffer, length);
+}
+
+int usb_comm_ra_items (const usb_comm_ra_item_t **items, int *first) {
+    *items = ra_items;
+    *first = ra_item_first;
+    return ra_item_count;
 }

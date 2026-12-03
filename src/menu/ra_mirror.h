@@ -21,4 +21,11 @@ bool ra_mirror_prepare (uint32_t rom_size);
  */
 void ra_mirror_diag (uint32_t enabled, uint32_t expanded, int64_t rom_size);
 
+/**
+ * @brief Let the N64 write to cart memory through the PI, or stop it (SummerCart64).
+ *
+ * The file commands of usb_comm.c hand data to the SC64 Link that way.
+ */
+void cart_memory_write_enable (bool enabled);
+
 #endif /* RA_MIRROR_H__ */

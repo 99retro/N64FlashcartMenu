@@ -32,6 +32,22 @@ achievement set reads into the cart's SDRAM, where the bridge reads them over US
 A list entry is `RDRAM address (multiple of 16) | number of 16-byte blocks - 1`; any word with a
 non-zero top byte ends the list, and the agent stops at 256 entries whatever the cart holds.
 
+### The box over the game
+
+From revision 2 (control block `+0x0C`) the agent also draws. The bridge renders an "achievement
+unlocked" box, stores its pixels in cart memory at `+0x20000`, writes a list of rows at `+0x900`
+or `+0xA00` (pairs of words: byte offset from `VI_ORIGIN`, length - 1; a negative word ends it;
+32 rows at most) and points `+0x800` at the list in use, with the `VI_WIDTH` it was laid out
+for at `+0x804`. The agent copies the rows into each frame buffer once, when it first shows up
+in `VI_ORIGIN`, and only while the video mode has that width. To catch the buffer the game has
+just put on screen, the snapshot and the box are done on the first exception *after* the one
+that carries the VI interrupt. The box moves by writing the next list into the slot that is not
+in use and switching `+0x800` to it. Cost: about 0.2 us per byte with interrupts masked, per new
+frame buffer (3 ms for a 240 x 32 box).
+
+The agent occupies four gaps of the boot area: `0x80000090` (overlay), `0x80000130` (hand back),
+`0x80000190` (entry) and `0x80000200` (snapshot), with its state at `0x80000010`-`0x57`.
+
 ### Why it must not let a transfer outlive the exception
 
 The first agent started one 4 KiB DMA per game PI interrupt and returned. Its completion
@@ -46,3 +62,25 @@ starts and ends inside one exception.
   The bridge caps the list; an empty list costs one PI read per frame.
 - The bridge sees most frames, not all. Softcore only.
 - 64 MiB ROMs leave no SDRAM for the control block; the agent is not installed.
+
+## USB commands for the SC64 Link
+
+The menu answers text commands on the cartridge's USB port (`src/menu/usb_comm.c`); the Link
+uses them for its screens on the TV and for its web interface.
+
+| Command | Answer |
+|---|---|
+| `version` | `version <revision>`: what this menu knows (`LINK_MENU_REVISION`). |
+| `link?` (sent by the menu) | `link version\|network\|address\|signal\|clock` |
+| `link-scan`, `link-wifi<TAB>name<TAB>password` (sent by the menu) | `link-networks ...`, `link-wifi-result 0\|1` |
+| `link-ra?`, `link-ra-enable N`, `link-ra-login<TAB>user<TAB>password`, `link-ra-logout`, `link-ra-list N` (sent by the menu) | `link-ra enabled\|user\|login\|game\|unlocked\|total\|items`, `link-ra-items first\|...` |
+| `fs-ls <path>` | Listing staged in cart memory; `fs ok <bytes> <entries>` |
+| `fs-get <offset> <length> <path>` | Part of a file staged; `fs ok <bytes> <file size>` |
+| `fs-put <offset> <length> <path>` | Writes the staged bytes (offset 0 creates the file, otherwise it must continue it) |
+| `fs-rm <path>`, `fs-mkdir <path>`, `fs-mv <path><TAB><new path>` | `fs ok` or `fs err <reason>` |
+| `launch <path>` | Opens the screen of that ROM; `press a` then starts it |
+| `reboot`, `press <button>`, `screenshot`, `file-crc <path>`, `send-file` | As their names say |
+
+The staging area is cart memory `+32 MiB` (PI `0x12000000`), 1 MiB: far above the menu ROM and
+free while the menu runs. Text is the control channel only, so a transfer is not bound by the
+size of a USB text packet.

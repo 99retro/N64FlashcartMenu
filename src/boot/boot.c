@@ -152,7 +152,7 @@ void boot (boot_params_t *params) {
     ra_agent_info_t agent_info;
     bool agent_ok = params->ra_mirror && ra_agent_load(&agent_info);
     if (agent_ok && params->ra_debug_mode == 1) {
-        agent_info.size_a = agent_info.size_b = agent_info.size_c = 0; // hook only, no blocks
+        agent_info.size_a = agent_info.size_b = agent_info.size_c = agent_info.size_d = 0; // hook only, no blocks
     } else if (agent_ok && params->ra_debug_mode == 2) {
         agent_info.flags = 0; // blocks copied, but no vector/engine redirect
     } else if (agent_ok && params->ra_debug_mode == 3) {

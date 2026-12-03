@@ -4,6 +4,7 @@ RA_AGENT_ELF = $(BUILD_DIR)/ra_agent.elf
 RA_AGENT_A_BIN = $(BUILD_DIR)/ra_agent_a.bin
 RA_AGENT_B_BIN = $(BUILD_DIR)/ra_agent_b.bin
 RA_AGENT_C_BIN = $(BUILD_DIR)/ra_agent_c.bin
+RA_AGENT_D_BIN = $(BUILD_DIR)/ra_agent_d.bin
 
 $(RA_AGENT_ELF): $(RA_AGENT_DIR)/agent.S $(RA_AGENT_DIR)/agent.ld
 	@mkdir -p $(dir $@)
@@ -16,3 +17,5 @@ $(RA_AGENT_B_BIN): $(RA_AGENT_ELF)
 	$(N64_OBJCOPY) -O binary -j .agent_b $< $@
 $(RA_AGENT_C_BIN): $(RA_AGENT_ELF)
 	$(N64_OBJCOPY) -O binary -j .agent_c $< $@
+$(RA_AGENT_D_BIN): $(RA_AGENT_ELF)
+	$(N64_OBJCOPY) -O binary -j .agent_d $< $@
