@@ -15,6 +15,7 @@
  */
 typedef enum {
     FNT_DEFAULT = 1, /**< Default font type */
+    FNT_LINK_ZH = 2, /**< Chinese glyphs of the SC64 Link view (see views/link_lang.c) */
 } menu_font_type_t;
 
 /**

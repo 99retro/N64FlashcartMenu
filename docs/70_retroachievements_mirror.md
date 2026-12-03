@@ -73,6 +73,18 @@ starts and ends inside one exception.
 - The bridge sees most frames, not all. Softcore only.
 - 64 MiB ROMs leave no SDRAM for the control block; the agent is not installed.
 
+## Languages of the SC64 Link screens
+
+The SC64 Link view (status, Wi-Fi setup, RetroAchievements) speaks the language the Link is
+set to: English, Portuguese, Spanish, French, German, Italian, Japanese or Simplified
+Chinese. The Link names it in its status report, and **L** on the status screen moves to the
+next one. The texts are in `src/menu/views/link_lang.c`, one block per language, the format
+strings with their arguments in the same order. The default font (Firple) has Japanese but
+no Simplified Chinese, so a second font is registered for that view (`FNT_LINK_ZH`): a
+subset of Noto Sans SC Bold with only the characters those texts use, its line height set to
+Firple's. `assets/fonts/make_link_fonts.py` builds it and adds to `assets/fonts/charset.txt` what the
+other languages need. The rest of the menu is in English.
+
 ## USB commands for the SC64 Link
 
 The menu answers text commands on the cartridge's USB port (`src/menu/usb_comm.c`); the Link
@@ -81,7 +93,8 @@ uses them for its screens on the TV and for its web interface.
 | Command | Answer |
 |---|---|
 | `version` | `version <revision>`: what this menu knows (`LINK_MENU_REVISION`). |
-| `link?` (sent by the menu) | `link version\|network\|address\|signal\|clock` |
+| `link?` (sent by the menu) | `link version\|network\|address\|signal\|clock\|language` |
+| `link-lang <code>` (sent by the menu) | The Link switches language and answers as to `link?`. |
 | `link-scan`, `link-wifi<TAB>name<TAB>password` (sent by the menu) | `link-networks ...`, `link-wifi-result 0\|1` |
 | `link-ra?`, `link-ra-enable N`, `link-ra-login<TAB>user<TAB>password`, `link-ra-logout`, `link-ra-list N` (sent by the menu) | `link-ra enabled\|user\|login\|game\|unlocked\|total\|items`, `link-ra-items first\|...` |
 | `fs-ls <path>` | Listing staged in cart memory; `fs ok <bytes> <entries>` |

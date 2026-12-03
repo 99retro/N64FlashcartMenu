@@ -194,20 +194,21 @@ static void command_receive_file (menu_t *menu) {
 /**
  * @brief Store a status report sent by the SC64 Link dongle.
  *
- * Text after the command id: version|network|address|signal|clock_synced
+ * Text after the command id: version|network|address|signal|clock_synced|language
+ * (the language from Link firmware 0.11)
  *
  * @param menu Pointer to the menu structure.
  */
 static void command_link (menu_t *menu) {
     char buffer[128];
-    char *fields[5] = { "", "", "", "0", "0" };
+    char *fields[6] = { "", "", "", "0", "0", "" };
 
     if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
         return;
     }
 
     char *field = buffer;
-    for (int i = 0; i < 5 && field != NULL; i++) {
+    for (int i = 0; i < 6 && field != NULL; i++) {
         char *separator = strchr(field, '|');
         if (separator != NULL) {
             *separator = '\0';
@@ -221,6 +222,7 @@ static void command_link (menu_t *menu) {
     snprintf(link_status.address, sizeof(link_status.address), "%s", fields[2]);
     link_status.signal = atoi(fields[3]);
     link_status.clock_synced = (atoi(fields[4]) != 0);
+    snprintf(link_status.language, sizeof(link_status.language), "%s", fields[5]);
     link_status_time = get_ticks_ms();
     link_status_received = true;
 }
@@ -459,7 +461,7 @@ static void command_link_ra_items (menu_t *menu) {
  * The Link compares it with the revision of the menu image it holds to decide whether the
  * menu on the storage is out of date.
  */
-#define LINK_MENU_REVISION  "5"
+#define LINK_MENU_REVISION  "6"
 
 /**
  * @brief Tell the SC64 Link which commands this menu knows. Answer: "version <revision>".
@@ -832,6 +834,12 @@ void usb_comm_inject_actions (menu_t *menu) {
     menu->actions.settings |= pending_actions.settings;
     menu->actions.lz_context |= pending_actions.lz_context;
     memset(&pending_actions, 0, sizeof(pending_actions));
+}
+
+void usb_comm_link_language (const char *code) {
+    char buffer[16];
+    int length = snprintf(buffer, sizeof(buffer), "link-lang %s", code);
+    usb_write(DATATYPE_TEXT, buffer, length);
 }
 
 void usb_comm_link_scan (void) {

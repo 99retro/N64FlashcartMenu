@@ -2,6 +2,7 @@
 #include <usb.h>
 
 #include "views.h"
+#include "link_lang.h"
 #include "../sound.h"
 #include "../usb_comm.h"
 
@@ -145,6 +146,11 @@ static void process_status (menu_t *menu) {
     } else if (menu->actions.options && usb_comm_link_status()->online) {
         sound_play_effect(SFX_ENTER);
         set_state(STATE_RA);
+    } else if (menu->actions.lz_context && usb_comm_link_status()->online) {
+        // The Link keeps the language (its box over the game uses it too) and reports it back.
+        sound_play_effect(SFX_SETTING);
+        usb_comm_link_language(link_lang_next());
+        last_request_time = get_ticks_ms();
     }
 }
 
@@ -398,46 +404,29 @@ static void draw_status (void) {
         ui_components_main_text_draw(
             STL_DEFAULT,
             ALIGN_LEFT, VALIGN_TOP,
-            "\n"
-            "\n"
-            "Status:\n"
-            "  Connected (firmware %s)\n\n"
-            "Wi-Fi:\n"
-            "  Network: %s\n"
-            "  Address: %s\n"
-            "  Signal:  %d dBm\n\n"
-            "Clock:\n"
-            "  %s\n",
+            link_text(LS_STATUS_ONLINE),
             link->version,
             shown_network,
             link->address,
             link->signal,
-            link->clock_synced ? "Set from the network" : "Not set from the network yet"
+            link_text(link->clock_synced ? LS_CLOCK_SET : LS_CLOCK_NOT_SET)
         );
         ui_components_actions_bar_text_draw(
             STL_DEFAULT,
             ALIGN_LEFT, VALIGN_TOP,
-            "A: Wi-Fi setup\n"
-            "B: Back"
+            link_text(LS_STATUS_ACTIONS)
         );
         ui_components_actions_bar_text_draw(
             STL_DEFAULT,
             ALIGN_RIGHT, VALIGN_TOP,
-            "R: RetroAchievements\n"
+            link_text(LS_STATUS_ACTIONS_RIGHT),
+            link_text(LS_LANGUAGE_NAME)
         );
     } else {
         ui_components_main_text_draw(
             STL_DEFAULT,
             ALIGN_LEFT, VALIGN_TOP,
-            "\n"
-            "\n"
-            "Status:\n"
-            "  No Link found\n\n"
-            "The SC64 Link is a Wi-Fi dongle plugged into the\n"
-            "USB port of the flashcart.\n\n"
-            "Diagnostics:\n"
-            "  USB flashcart type: %d\n"
-            "  Requests sent: %d (last result %d)\n",
+            link_text(LS_STATUS_OFFLINE),
             usb_getcart(),
             usb_comm_link_request_count(),
             usb_comm_link_request_result()
@@ -445,8 +434,7 @@ static void draw_status (void) {
         ui_components_actions_bar_text_draw(
             STL_DEFAULT,
             ALIGN_LEFT, VALIGN_TOP,
-            "\n"
-            "B: Back"
+            link_text(LS_BACK)
         );
     }
 }
@@ -469,23 +457,18 @@ static void draw_networks (void) {
     ui_components_main_text_draw(
         STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "\n"
-        "Choose a Wi-Fi network:\n\n"
-        "%s",
-        (count < 0) ? "Searching..." : ((count == 0) ? "No networks found." : list)
+        link_text(LS_NETWORKS),
+        (count < 0) ? link_text(LS_SEARCHING) : ((count == 0) ? link_text(LS_NO_NETWORKS) : list)
     );
     ui_components_actions_bar_text_draw(
         STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
-        "A: Select\n"
-        "B: Back"
+        link_text(LS_NETWORKS_ACTIONS)
     );
     ui_components_actions_bar_text_draw(
         STL_DEFAULT,
         ALIGN_RIGHT, VALIGN_TOP,
-        "\n"
-        "R: Search again"
+        link_text(LS_SEARCH_AGAIN)
     );
 }
 
@@ -534,15 +517,13 @@ static void draw_keyboard (const char *context_label, const char *context, const
     ui_components_actions_bar_text_draw(
         STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
-        "A: Type   L|Z: Space   R: %s\n"
-        "B: Delete",
+        link_text(LS_KEYBOARD_ACTIONS),
         key_page_names[(key_page + 1) % KEY_PAGES]
     );
     ui_components_actions_bar_text_draw(
         STL_DEFAULT,
         ALIGN_RIGHT, VALIGN_TOP,
-        "\n"
-        "Start: %s",
+        link_text(LS_START),
         confirm
     );
 }
@@ -550,26 +531,23 @@ static void draw_keyboard (const char *context_label, const char *context, const
 static void draw_joining (void) {
     int result = usb_comm_link_join_result();
     bool timed_out = (result < 0) && ((get_ticks_ms() - state_time) >= LINK_JOIN_TIMEOUT_MS);
-    const char *message = "Connecting...";
+    const char *message = link_text(LS_CONNECTING);
     char shown_network[sizeof(network) * 2];
 
     append_text(shown_network, sizeof(shown_network), 0, network);
 
     if (result == 1) {
-        message = "Connected. The network was saved.";
+        message = link_text(LS_JOINED);
     } else if (result == 0) {
-        message = "Could not connect. Check the password.\nThe Link stays on the network it had.";
+        message = link_text(LS_JOIN_FAILED);
     } else if (timed_out) {
-        message = "No answer from the Link.";
+        message = link_text(LS_NO_ANSWER);
     }
 
     ui_components_main_text_draw(
         STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "\n"
-        "Network: %s\n\n"
-        "%s\n",
+        link_text(LS_JOINING),
         shown_network,
         message
     );
@@ -577,8 +555,7 @@ static void draw_joining (void) {
         ui_components_actions_bar_text_draw(
             STL_DEFAULT,
             ALIGN_LEFT, VALIGN_TOP,
-            "\n"
-            "B: Back"
+            link_text(LS_BACK)
         );
     }
 }
@@ -592,13 +569,9 @@ static void draw_ra (void) {
         ui_components_main_text_draw(
             STL_DEFAULT,
             ALIGN_LEFT, VALIGN_TOP,
-            "\n"
-            "\n"
-            "RetroAchievements:\n"
-            "  Asking the Link...\n\n"
-            "No answer means its firmware is older than 0.8.\n"
+            link_text(LS_RA_ASKING)
         );
-        ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, "\nB: Back");
+        ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, link_text(LS_BACK));
         return;
     }
 
@@ -608,35 +581,25 @@ static void draw_ra (void) {
     ui_components_main_text_draw(
         STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "\n"
-        "RetroAchievements account:\n"
-        "  %s\n\n"
-        "Achievements in games:\n"
-        "  %s\n\n"
-        "Last game:\n"
-        "  %s\n"
-        "  %d of %d achievements unlocked\n",
-        (ra->user[0] != '\0') ? shown_user : "Not logged in",
-        ra->enabled ? "On" : "Off (games run untouched)",
-        (ra->game[0] != '\0') ? shown_game : "None yet",
+        link_text(LS_RA),
+        (ra->user[0] != '\0') ? shown_user : link_text(LS_NOT_LOGGED_IN),
+        link_text(ra->enabled ? LS_ON : LS_OFF),
+        (ra->game[0] != '\0') ? shown_game : link_text(LS_NONE_YET),
         ra->unlocked,
         ra->total
     );
     ui_components_actions_bar_text_draw(
         STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
-        "A: Turn %s\n"
-        "B: Back",
-        ra->enabled ? "off" : "on"
+        link_text(ra->enabled ? LS_RA_TURN_OFF : LS_RA_TURN_ON)
     );
     ui_components_actions_bar_text_draw(
         STL_DEFAULT,
         ALIGN_RIGHT, VALIGN_TOP,
         "%s\n"
-        "Start: Log %s",
-        (ra->items > 0) ? "R: Achievements" : "",
-        (ra->user[0] != '\0') ? "out" : "in"
+        "%s",
+        (ra->items > 0) ? link_text(LS_RA_LIST_KEY) : "",
+        link_text((ra->user[0] != '\0') ? LS_RA_LOG_OUT : LS_RA_LOG_IN)
     );
 }
 
@@ -649,16 +612,12 @@ static void draw_ra_login (void) {
     ui_components_main_text_draw(
         STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "\n"
-        "User: %s\n\n"
-        "%s\n",
+        link_text(LS_RA_LOGIN),
         shown_user,
-        (outcome == 0) ? "Could not log in. Check the user name and the password."
-            : ((outcome < 0) ? "No answer from the Link." : "Logging in...")
+        link_text((outcome == 0) ? LS_LOGIN_FAILED : ((outcome < 0) ? LS_NO_ANSWER : LS_LOGGING_IN))
     );
     if (outcome <= 0) {
-        ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, "\nB: Back");
+        ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, link_text(LS_BACK));
     }
 }
 
@@ -676,7 +635,7 @@ static void draw_ra_list (void) {
     append_text(shown_game, sizeof(shown_game), 0, ra->game);
 
     if ((count < 0) || (first != page)) {
-        snprintf(list, sizeof(list), "Loading...\n");
+        snprintf(list, sizeof(list), "%s", link_text(LS_LOADING));
     } else {
         for (int i = 0; i < count; i++) {
             bool selected = ((first + i) == ra_selected);
@@ -695,11 +654,7 @@ static void draw_ra_list (void) {
     ui_components_main_text_draw(
         STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
-        "\n"
-        "\n"
-        "%s: %d of %d unlocked\n\n"
-        "%s\n"
-        "%s\n",
+        link_text(LS_RA_LIST),
         shown_game,
         ra->unlocked,
         ra->total,
@@ -709,16 +664,14 @@ static void draw_ra_list (void) {
     ui_components_actions_bar_text_draw(
         STL_DEFAULT,
         ALIGN_LEFT, VALIGN_TOP,
-        "Up|Down: Achievement %d of %d\n"
-        "B: Back",
+        link_text(LS_RA_LIST_ACTIONS),
         ra_selected + 1,
         ra->items
     );
     ui_components_actions_bar_text_draw(
         STL_DEFAULT,
         ALIGN_RIGHT, VALIGN_TOP,
-        "\n"
-        "Left|Right: Page"
+        link_text(LS_RA_LIST_PAGE)
     );
 }
 
@@ -754,11 +707,11 @@ static void draw (menu_t *menu, surface_t *d) {
     switch (state) {
         case STATE_STATUS: draw_status(); break;
         case STATE_NETWORKS: draw_networks(); break;
-        case STATE_PASSWORD: draw_keyboard("Network:", network, "Password:", "Connect"); break;
+        case STATE_PASSWORD: draw_keyboard(link_text(LS_NETWORK_LABEL), network, link_text(LS_PASSWORD_LABEL), link_text(LS_CONNECT)); break;
         case STATE_JOINING: draw_joining(); break;
         case STATE_RA: draw_ra(); break;
-        case STATE_RA_USER: draw_keyboard("Account:", "RetroAchievements", "User:", "Next"); break;
-        case STATE_RA_PASSWORD: draw_keyboard("User:", ra_user, "Password:", "Log in"); break;
+        case STATE_RA_USER: draw_keyboard(link_text(LS_ACCOUNT_LABEL), "RetroAchievements", link_text(LS_USER_LABEL), link_text(LS_NEXT)); break;
+        case STATE_RA_PASSWORD: draw_keyboard(link_text(LS_USER_LABEL), ra_user, link_text(LS_PASSWORD_LABEL), link_text(LS_LOG_IN)); break;
         case STATE_RA_LOGIN: draw_ra_login(); break;
         case STATE_RA_LIST: draw_ra_list(); break;
     }
@@ -772,6 +725,7 @@ void view_link_init (menu_t *menu) {
 }
 
 void view_link_display (menu_t *menu, surface_t *display) {
+    link_lang_set(usb_comm_link_status()->language);
     process(menu);
     draw(menu, display);
 }

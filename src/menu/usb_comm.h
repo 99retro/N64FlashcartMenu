@@ -26,6 +26,8 @@ typedef struct {
     int signal;
     /** @brief The Link has set the flashcart RTC from network time. */
     bool clock_synced;
+    /** @brief Language the Link is set to ("en", "pt", ...); empty from a Link that does not say. */
+    char language[4];
 } usb_comm_link_status_t;
 
 /** @brief How many Wi-Fi networks the SC64 Link reports at most. */
@@ -109,6 +111,13 @@ const usb_comm_link_status_t *usb_comm_link_status(void);
  * The list arrives later through usb_comm_poll().
  */
 void usb_comm_link_scan(void);
+
+/**
+ * @brief Ask the SC64 Link to use a language; it answers with a status report.
+ *
+ * @param code Language code ("en", "pt", "es", "fr", "de", "it", "ja", "zh").
+ */
+void usb_comm_link_language(const char *code);
 
 /**
  * @brief Get the Wi-Fi networks found by the last scan.

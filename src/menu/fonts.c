@@ -25,6 +25,11 @@ static void load_default_font (char *custom_font_path) {
     rdpq_font_style(default_font, STL_GRAY, &((rdpq_fontstyle_t) { .color = RGBA32(0xA0, 0xA0, 0xA0, 0xFF) }));
 
     rdpq_text_register_font(FNT_DEFAULT, default_font);
+
+    // The default font has no Simplified Chinese; the SC64 Link view brings its own few glyphs.
+    rdpq_font_t *link_zh_font = rdpq_font_load("rom:/menu/fonts/NotoSansSC-Link.font64");
+    rdpq_font_style(link_zh_font, STL_DEFAULT, &((rdpq_fontstyle_t) { .color = RGBA32(0xFF, 0xFF, 0xFF, 0xFF) }));
+    rdpq_text_register_font(FNT_LINK_ZH, link_zh_font);
 }
 
 
