@@ -227,6 +227,13 @@ void view_flashcart_info_display(menu_t *menu, surface_t *display);
 void view_link_init(menu_t *menu);
 
 /**
+ * @brief Have the SC64 Link view open on "play online" for a game the next time it is shown.
+ *
+ * @param path The ROM on the storage, without the storage prefix.
+ */
+void view_link_online(const char *path);
+
+/**
  * @brief Display the SC64 Link view.
  *
  * @param menu Pointer to the menu structure.

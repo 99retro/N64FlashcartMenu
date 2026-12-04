@@ -38,6 +38,7 @@ static usb_comm_link_network_t link_networks[USB_COMM_LINK_MAX_NETWORKS];
 static int link_network_count = -1;
 static int link_join_result = -1;
 static usb_comm_ra_status_t ra_status;
+static usb_comm_online_status_t online_status;
 static usb_comm_ra_item_t ra_items[USB_COMM_RA_PAGE];
 static int ra_item_count = -1;
 static int ra_item_first;
@@ -461,7 +462,7 @@ static void command_link_ra_items (menu_t *menu) {
  * The Link compares it with the revision of the menu image it holds to decide whether the
  * menu on the storage is out of date.
  */
-#define LINK_MENU_REVISION  "6"
+#define LINK_MENU_REVISION  "7"
 
 /**
  * @brief Tell the SC64 Link which commands this menu knows. Answer: "version <revision>".
@@ -739,6 +740,30 @@ static void command_launch (menu_t *menu) {
     fs_reply("ok", 0, 0, "");
 }
 
+/**
+ * @brief Store the state of the online room sent by the SC64 Link dongle.
+ *
+ * Text after the command id: state|progress|code|player 1|player 2|player 3|player 4
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_link_online (menu_t *menu) {
+    char buffer[200];
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return;
+    }
+
+    char *cursor = buffer;
+    online_status.state = atoi(next_field(&cursor, '|'));
+    online_status.progress = atoi(next_field(&cursor, '|'));
+    snprintf(online_status.code, sizeof(online_status.code), "%s", next_field(&cursor, '|'));
+    for (int i = 0; i < 4; i++) {
+        snprintf(online_status.players[i], sizeof(online_status.players[i]), "%s", next_field(&cursor, '|'));
+    }
+    online_status.valid = true;
+}
+
 static usb_comm_command_t commands[] = {
     { .id = "reboot", .op = command_reboot },
     { .id = "version", .op = command_version },
@@ -749,6 +774,7 @@ static usb_comm_command_t commands[] = {
     { .id = "fs-mkdir", .op = command_fs_mkdir },
     { .id = "fs-mv", .op = command_fs_mv },
     { .id = "launch", .op = command_launch },
+    { .id = "link-online", .op = command_link_online },
     { .id = "link-ra", .op = command_link_ra },
     { .id = "link-ra-items", .op = command_link_ra_items },
     { .id = "link-networks", .op = command_link_networks },
@@ -862,6 +888,27 @@ void usb_comm_link_join (const char *network, const char *password) {
 
 int usb_comm_link_join_result (void) {
     return link_join_result;
+}
+
+void usb_comm_online_open (const char *path) {
+    char buffer[300];
+    int length = snprintf(buffer, sizeof(buffer), "link-online\t%s", path);
+    if ((length > 0) && (length < (int)sizeof(buffer))) {
+        online_status.valid = false;
+        usb_write(DATATYPE_TEXT, buffer, length);
+    }
+}
+
+void usb_comm_online_request (void) {
+    usb_write(DATATYPE_TEXT, "link-online?", 12);
+}
+
+void usb_comm_online_close (void) {
+    usb_write(DATATYPE_TEXT, "link-online-stop", 16);
+}
+
+const usb_comm_online_status_t *usb_comm_online_status (void) {
+    return &online_status;
 }
 
 void usb_comm_ra_request (void) {

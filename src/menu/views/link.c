@@ -33,6 +33,7 @@ typedef enum {
     STATE_RA_PASSWORD,
     STATE_RA_LOGIN,
     STATE_RA_LIST,
+    STATE_ONLINE,
 } link_state_t;
 
 /** @brief On-screen keyboard pages (R switches); NULL rows are unused. */
@@ -59,6 +60,9 @@ static size_t typing_size;
 static int key_page;
 static int key_row;
 static int key_col;
+/** @brief The game "play online" was asked for, and whether the view is to open on it. */
+static char online_path[256];
+static bool online_wanted;
 
 
 /**
@@ -675,6 +679,71 @@ static void draw_ra_list (void) {
     );
 }
 
+/** @brief The online room: asked about every second; B closes it. The Link starts the game. */
+static void process_online (menu_t *menu) {
+    if (menu->actions.back) {
+        sound_play_effect(SFX_EXIT);
+        usb_comm_online_close();
+        menu->next_mode = MENU_MODE_BROWSER;
+    } else if ((get_ticks_ms() - last_request_time) >= LINK_POLL_PERIOD_MS) {
+        last_request_time = get_ticks_ms();
+        usb_comm_online_request();
+    }
+}
+
+static void draw_online (void) {
+    const usb_comm_online_status_t *online = usb_comm_online_status();
+    char game[sizeof(online_path) * 2];
+    char names[160];
+    char status[420];
+    size_t length = 0;
+
+    // The game by its file name, without the folders and the extension.
+    char *name = strrchr(online_path, '/');
+    append_text(game, sizeof(game), 0, (name != NULL) ? (name + 1) : online_path);
+    char *extension = strrchr(game, '.');
+    if (extension != NULL) {
+        *extension = '\0';
+    }
+
+    names[0] = '\0';
+    for (int i = 0; i < 4; i++) {
+        if (online->players[i][0] == '\0') {
+            continue;
+        }
+        if (length > 0) {
+            length = append_text(names, sizeof(names), length, ", ");
+        }
+        bool console = (strcmp(online->players[i], "console") == 0);
+        length = append_text(names, sizeof(names), length, console ? link_text(LS_ONLINE_CONSOLE) : online->players[i]);
+    }
+
+    if (!online->valid) {
+        snprintf(status, sizeof(status), "%s", link_text(LS_ONLINE_ASKING));
+    } else if (online->state == 1) {
+        snprintf(status, sizeof(status), link_text(LS_ONLINE_READING), online->progress);
+    } else if (online->state == 2) {
+        snprintf(status, sizeof(status), "%s", link_text(LS_ONLINE_OPENING));
+    } else if ((online->state == 3) && (online->code[0] != '\0')) {
+        snprintf(status, sizeof(status), link_text(LS_ONLINE_CODE), online->code, names);
+    } else if (online->state == 3) {
+        snprintf(status, sizeof(status), link_text(LS_ONLINE_LAN), names);
+    } else if (online->state == 4) {
+        snprintf(status, sizeof(status), "%s", link_text(LS_ONLINE_STARTING));
+    } else {
+        snprintf(status, sizeof(status), "%s", link_text(LS_ONLINE_FAILED));
+    }
+
+    ui_components_main_text_draw(
+        STL_DEFAULT,
+        ALIGN_LEFT, VALIGN_TOP,
+        link_text(LS_ONLINE),
+        game,
+        status
+    );
+    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, link_text(LS_ONLINE_ACTIONS));
+}
+
 static void process (menu_t *menu) {
     switch (state) {
         case STATE_STATUS: process_status(menu); break;
@@ -686,6 +755,7 @@ static void process (menu_t *menu) {
         case STATE_RA_PASSWORD: process_ra_password(menu); break;
         case STATE_RA_LOGIN: process_ra_login(menu); break;
         case STATE_RA_LIST: process_ra_list(menu); break;
+        case STATE_ONLINE: process_online(menu); break;
     }
 }
 
@@ -714,13 +784,26 @@ static void draw (menu_t *menu, surface_t *d) {
         case STATE_RA_PASSWORD: draw_keyboard(link_text(LS_USER_LABEL), ra_user, link_text(LS_PASSWORD_LABEL), link_text(LS_LOG_IN)); break;
         case STATE_RA_LOGIN: draw_ra_login(); break;
         case STATE_RA_LIST: draw_ra_list(); break;
+        case STATE_ONLINE: draw_online(); break;
     }
 
     rdpq_detach_show();
 }
 
 
+void view_link_online (const char *path) {
+    snprintf(online_path, sizeof(online_path), "%s", path);
+    online_wanted = true;
+}
+
 void view_link_init (menu_t *menu) {
+    if (online_wanted) {
+        online_wanted = false;
+        usb_comm_online_open(online_path);
+        set_state(STATE_ONLINE);
+        last_request_time = get_ticks_ms();
+        return;
+    }
     set_state(STATE_STATUS);
 }
 

@@ -61,6 +61,20 @@ typedef struct {
     int items;
 } usb_comm_ra_status_t;
 
+/** @brief Online play on the SC64 Link (its netplay room), as it last reported it. */
+typedef struct {
+    /** @brief A report arrived since the room was asked for. */
+    bool valid;
+    /** @brief 0 no room, 1 reading the game, 2 opening the room, 3 room open, 4 playing, 5 failed. */
+    int state;
+    /** @brief Percent of the game read, while the state is 1. */
+    int progress;
+    /** @brief Room code for players elsewhere; empty when the room is on this network only. */
+    char code[8];
+    /** @brief Player names by player number, empty where there is nobody; "console" is this one. */
+    char players[4][24];
+} usb_comm_online_status_t;
+
 /** @brief How many achievements the SC64 Link sends per request. */
 #define USB_COMM_RA_PAGE    (10)
 
@@ -155,6 +169,26 @@ int usb_comm_link_request_result(void);
  * @return Request count.
  */
 int usb_comm_link_request_count(void);
+
+/**
+ * @brief Ask the SC64 Link to open an online room for a game.
+ *
+ * @param path The ROM on the storage, without the storage prefix ("/folder/game.z64").
+ */
+void usb_comm_online_open(const char *path);
+
+/** @brief Ask the SC64 Link for the state of its online room; the answer arrives through usb_comm_poll(). */
+void usb_comm_online_request(void);
+
+/** @brief Close the online room on the SC64 Link. */
+void usb_comm_online_close(void);
+
+/**
+ * @brief Get the online room state last reported by the SC64 Link.
+ *
+ * @return Pointer to the state; `valid` is false until a report arrived.
+ */
+const usb_comm_online_status_t *usb_comm_online_status(void);
 
 /**
  * @brief Ask the SC64 Link for its RetroAchievements state.

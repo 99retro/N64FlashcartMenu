@@ -401,6 +401,14 @@ static void set_clear_rdram_option(menu_t *menu, void *arg) {
     menu->browser.reload = true;
 }
 
+/** @brief Open an online room for this game on the SC64 Link (its view shows the room code). */
+static void play_online (menu_t *menu, void *arg) {
+    (void)arg;
+
+    view_link_online(strip_fs_prefix(path_get(menu->load.rom_path)));
+    menu->next_mode = MENU_MODE_LINK;
+}
+
 static void add_favorite (menu_t *menu, void *arg) {
     bookkeeping_favorite_add(&menu->bookkeeping, menu->load.rom_path, NULL, BOOKKEEPING_TYPE_ROM);
 }
@@ -607,6 +615,7 @@ static component_context_menu_t options_context_menu = { .list = {
 #endif
     { .text = "Clear RDRAM on boot", .submenu = &set_clear_rdram_options_menu },
     { .text = "Add to favorites", .action = add_favorite },
+    { .text = "Play online (SC64 Link)", .action = play_online },
     COMPONENT_CONTEXT_MENU_LIST_END,
 }};
 
