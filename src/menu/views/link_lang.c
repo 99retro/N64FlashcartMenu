@@ -102,6 +102,7 @@ static const char *const strings[LANGUAGES][LS_COUNT] = {
         [LS_DRIVE_FAILED] = "It did not work. Try again.",
         [LS_DRIVE_CONNECT] = "A: Connect\nB: Back",
         [LS_DRIVE_DISCONNECT] = "\nStart: Disconnect",
+        [LS_DRIVE_NEVER] = "None yet",
     },
     {   // Português
         [LS_LANGUAGE_NAME] = "Português",
@@ -190,6 +191,7 @@ static const char *const strings[LANGUAGES][LS_COUNT] = {
         [LS_DRIVE_FAILED] = "Não funcionou. Tente de novo.",
         [LS_DRIVE_CONNECT] = "A: Conectar\nB: Voltar",
         [LS_DRIVE_DISCONNECT] = "\nStart: Desconectar",
+        [LS_DRIVE_NEVER] = "Nenhuma ainda",
     },
     {   // Español
         [LS_LANGUAGE_NAME] = "Español",
@@ -278,6 +280,7 @@ static const char *const strings[LANGUAGES][LS_COUNT] = {
         [LS_DRIVE_FAILED] = "No funcionó. Inténtalo de nuevo.",
         [LS_DRIVE_CONNECT] = "A: Conectar\nB: Volver",
         [LS_DRIVE_DISCONNECT] = "\nStart: Desconectar",
+        [LS_DRIVE_NEVER] = "Ninguna aún",
     },
     {   // Français
         [LS_LANGUAGE_NAME] = "Français",
@@ -366,6 +369,7 @@ static const char *const strings[LANGUAGES][LS_COUNT] = {
         [LS_DRIVE_FAILED] = "Cela n'a pas fonctionné. Réessayez.",
         [LS_DRIVE_CONNECT] = "A: Connecter\nB: Retour",
         [LS_DRIVE_DISCONNECT] = "\nStart: Déconnecter",
+        [LS_DRIVE_NEVER] = "Aucune pour l'instant",
     },
     {   // Deutsch
         [LS_LANGUAGE_NAME] = "Deutsch",
@@ -454,6 +458,7 @@ static const char *const strings[LANGUAGES][LS_COUNT] = {
         [LS_DRIVE_FAILED] = "Es hat nicht funktioniert. Noch einmal.",
         [LS_DRIVE_CONNECT] = "A: Verbinden\nB: Zurück",
         [LS_DRIVE_DISCONNECT] = "\nStart: Trennen",
+        [LS_DRIVE_NEVER] = "Noch keine",
     },
     {   // Italiano
         [LS_LANGUAGE_NAME] = "Italiano",
@@ -542,6 +547,7 @@ static const char *const strings[LANGUAGES][LS_COUNT] = {
         [LS_DRIVE_FAILED] = "Non ha funzionato. Riprova.",
         [LS_DRIVE_CONNECT] = "A: Collega\nB: Indietro",
         [LS_DRIVE_DISCONNECT] = "\nStart: Scollega",
+        [LS_DRIVE_NEVER] = "Ancora nessuna",
     },
     {   // 日本語
         [LS_LANGUAGE_NAME] = "日本語",
@@ -630,6 +636,7 @@ static const char *const strings[LANGUAGES][LS_COUNT] = {
         [LS_DRIVE_FAILED] = "うまくいきませんでした。もう一度。",
         [LS_DRIVE_CONNECT] = "A: 接続\nB: 戻る",
         [LS_DRIVE_DISCONNECT] = "\nStart: 接続を解除",
+        [LS_DRIVE_NEVER] = "まだありません",
     },
     {   // 简体中文
         [LS_LANGUAGE_NAME] = ZH("简体中文"),
@@ -718,6 +725,7 @@ static const char *const strings[LANGUAGES][LS_COUNT] = {
         [LS_DRIVE_FAILED] = ZH("没有成功，请重试。"),
         [LS_DRIVE_CONNECT] = ZH("A: 连接\nB: 返回"),
         [LS_DRIVE_DISCONNECT] = ZH("\nStart: 断开连接"),
+        [LS_DRIVE_NEVER] = ZH("暂无"),
     },
 };
 

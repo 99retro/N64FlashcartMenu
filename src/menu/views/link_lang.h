@@ -94,6 +94,7 @@ typedef enum {
     LS_DRIVE_FAILED,
     LS_DRIVE_CONNECT,
     LS_DRIVE_DISCONNECT,
+    LS_DRIVE_NEVER,
     LS_COUNT,
 } link_string_t;
 

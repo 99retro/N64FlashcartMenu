@@ -798,7 +798,7 @@ static void draw_drive (void) {
         status = link_text(LS_DRIVE_ON);
         snprintf(detail, sizeof(detail), link_text(LS_DRIVE_ON_NOTE),
             (drive->account[0] != '\0') ? shown_account : "Google",
-            (drive->last[0] != '\0') ? drive->last : link_text(LS_NONE_YET));
+            (drive->last[0] != '\0') ? drive->last : link_text(LS_DRIVE_NEVER));
         right = link_text(LS_DRIVE_DISCONNECT);
     } else if (drive->state != 1) {
         status = link_text((drive->state == 4) ? LS_DRIVE_FAILED : LS_DRIVE_OFF);
