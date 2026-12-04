@@ -678,6 +678,13 @@ static void draw_ra (void) {
         (ra->items > 0) ? link_text(LS_RA_LIST_KEY) : "",
         link_text((ra->user[0] != '\0') ? LS_RA_LOG_OUT : LS_RA_LOG_IN)
     );
+    if (ra->user[0] != '\0') {
+        // The account is the player's page there: the games played, the history, the achievements.
+        char profile[sizeof(ra->user) + 40];
+        snprintf(profile, sizeof(profile), "https://retroachievements.org/user/%s", ra->user);
+        ui_components_main_text_draw(STL_DEFAULT, ALIGN_RIGHT, VALIGN_TOP, "\n\n%s", link_text(LS_QR_PROFILE));
+        draw_qr(profile, 600, 104);
+    }
 }
 
 static void draw_ra_login (void) {

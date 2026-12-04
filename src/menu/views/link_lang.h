@@ -83,6 +83,7 @@ typedef enum {
     LS_ONLINE_UNTRIED,
     LS_ONLINE_OWNER,
     LS_QR_WEB,
+    LS_QR_PROFILE,
     LS_DRIVE,
     LS_DRIVE_OFF,
     LS_DRIVE_OFF_NOTE,
