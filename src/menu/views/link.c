@@ -941,7 +941,7 @@ static void draw_online (void) {
         // An invitation to pass on: the project's page, with the room's code.
         char invitation[80];
         snprintf(invitation, sizeof(invitation), "https://99retro.github.io/sc64-link/join.html#%s", online->code);
-        draw_qr(invitation, 600, 104);
+        draw_qr(invitation, 600, 150);                      // (under the game's name, which may be a long line)
     }
     bool can_start = !online_guest && online->valid && (online->state == 3) && (online_players() > 1);
     ui_components_actions_bar_text_draw(
