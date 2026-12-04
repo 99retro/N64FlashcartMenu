@@ -33,6 +33,8 @@ typedef enum {
     STATE_RA_PASSWORD,
     STATE_RA_LOGIN,
     STATE_RA_LIST,
+    STATE_ONLINE_CHOICE,
+    STATE_ONLINE_CODE,
     STATE_ONLINE,
 } link_state_t;
 
@@ -63,6 +65,9 @@ static int key_col;
 /** @brief The game "play online" was asked for, and whether the view is to open on it. */
 static char online_path[256];
 static bool online_wanted;
+/** @brief The code of another console's room, as typed, and whether this console is in one. */
+static char online_code[7];
+static bool online_guest;
 
 
 /**
@@ -679,12 +684,69 @@ static void draw_ra_list (void) {
     );
 }
 
-/** @brief The online room: asked about every second; B closes it. The Link starts the game. */
+/** @brief How many players the room has, as last reported. */
+static int online_players (void) {
+    int count = 0;
+    for (int i = 0; i < 4; i++) {
+        count += (usb_comm_online_status()->players[i][0] != '\0');
+    }
+    return count;
+}
+
+/** @brief The game's name for the screen: its file name without the folders and the extension. */
+static void online_game (char *game, size_t size) {
+    char *name = strrchr(online_path, '/');
+    append_text(game, size, 0, (name != NULL) ? (name + 1) : online_path);
+    char *extension = strrchr(game, '.');
+    if (extension != NULL) {
+        *extension = '\0';
+    }
+}
+
+/** @brief Open a room for the game, or enter another console's with its code. */
+static void process_online_choice (menu_t *menu) {
+    if (menu->actions.back) {
+        sound_play_effect(SFX_EXIT);
+        menu->next_mode = MENU_MODE_BROWSER;
+    } else if (menu->actions.enter) {
+        sound_play_effect(SFX_ENTER);
+        online_guest = false;
+        usb_comm_online_open(online_path);
+        set_state(STATE_ONLINE);
+        last_request_time = get_ticks_ms();
+    } else if (menu->actions.options) {
+        sound_play_effect(SFX_ENTER);
+        type_into(online_code, sizeof(online_code), true);
+        set_state(STATE_ONLINE_CODE);
+    }
+}
+
+static void process_online_code (menu_t *menu) {
+    int result = process_keyboard(menu);
+
+    if ((result > 0) && (strlen(online_code) == (sizeof(online_code) - 1))) {
+        online_guest = true;
+        usb_comm_online_join(online_code, online_path);
+        set_state(STATE_ONLINE);
+        last_request_time = get_ticks_ms();
+    } else if (result < 0) {
+        set_state(STATE_ONLINE_CHOICE);
+    }
+}
+
+/** @brief The online room: asked about every second; B closes or leaves it. The Link starts the game. */
 static void process_online (menu_t *menu) {
+    const usb_comm_online_status_t *online = usb_comm_online_status();
+
     if (menu->actions.back) {
         sound_play_effect(SFX_EXIT);
         usb_comm_online_close();
         menu->next_mode = MENU_MODE_BROWSER;
+    } else if (menu->actions.enter && !online_guest && online->valid && (online->state == 3) && (online_players() > 1)) {
+        // This console's room: whoever is in plays (an emulator that made its own starts it itself).
+        sound_play_effect(SFX_ENTER);
+        usb_comm_online_start();
+        last_request_time = get_ticks_ms();
     } else if ((get_ticks_ms() - last_request_time) >= LINK_POLL_PERIOD_MS) {
         last_request_time = get_ticks_ms();
         usb_comm_online_request();
@@ -693,17 +755,15 @@ static void process_online (menu_t *menu) {
 
 static void draw_online (void) {
     const usb_comm_online_status_t *online = usb_comm_online_status();
-    char game[sizeof(online_path) * 2];
+    char game[sizeof(online_path) * 2 + 120];
     char names[160];
     char status[420];
     size_t length = 0;
 
-    // The game by its file name, without the folders and the extension.
-    char *name = strrchr(online_path, '/');
-    append_text(game, sizeof(game), 0, (name != NULL) ? (name + 1) : online_path);
-    char *extension = strrchr(game, '.');
-    if (extension != NULL) {
-        *extension = '\0';
+    online_game(game, sizeof(online_path) * 2);
+    if (online->valid && (online->known >= 0)) {            // under the game: whether it is known to work
+        size_t used = strlen(game);
+        snprintf(game + used, sizeof(game) - used, "\n  %s", link_text(online->known ? LS_ONLINE_KNOWN : LS_ONLINE_UNTRIED));
     }
 
     names[0] = '\0';
@@ -714,8 +774,10 @@ static void draw_online (void) {
         if (length > 0) {
             length = append_text(names, sizeof(names), length, ", ");
         }
+        // "console" is the room's own: this one when it opened the room, the owner's in someone else's.
         bool console = (strcmp(online->players[i], "console") == 0);
-        length = append_text(names, sizeof(names), length, console ? link_text(LS_ONLINE_CONSOLE) : online->players[i]);
+        length = append_text(names, sizeof(names), length,
+            console ? link_text(online_guest ? LS_ONLINE_OWNER : LS_ONLINE_CONSOLE) : online->players[i]);
     }
 
     if (!online->valid) {
@@ -723,7 +785,9 @@ static void draw_online (void) {
     } else if (online->state == 1) {
         snprintf(status, sizeof(status), link_text(LS_ONLINE_READING), online->progress);
     } else if (online->state == 2) {
-        snprintf(status, sizeof(status), "%s", link_text(LS_ONLINE_OPENING));
+        snprintf(status, sizeof(status), "%s", link_text(online_guest ? LS_ONLINE_ENTERING : LS_ONLINE_OPENING));
+    } else if ((online->state == 3) && online_guest) {
+        snprintf(status, sizeof(status), link_text(LS_ONLINE_GUEST), names);
     } else if ((online->state == 3) && (online->code[0] != '\0')) {
         snprintf(status, sizeof(status), link_text(LS_ONLINE_CODE), online->code, names);
     } else if (online->state == 3) {
@@ -731,7 +795,7 @@ static void draw_online (void) {
     } else if (online->state == 4) {
         snprintf(status, sizeof(status), "%s", link_text(LS_ONLINE_STARTING));
     } else {
-        snprintf(status, sizeof(status), "%s", link_text(LS_ONLINE_FAILED));
+        snprintf(status, sizeof(status), "%s", link_text(online_guest ? LS_ONLINE_GUEST_FAILED : LS_ONLINE_FAILED));
     }
 
     ui_components_main_text_draw(
@@ -741,7 +805,21 @@ static void draw_online (void) {
         game,
         status
     );
-    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, link_text(LS_ONLINE_ACTIONS));
+    bool can_start = !online_guest && online->valid && (online->state == 3) && (online_players() > 1);
+    ui_components_actions_bar_text_draw(
+        STL_DEFAULT,
+        ALIGN_LEFT, VALIGN_TOP,
+        link_text(can_start ? LS_ONLINE_START : online_guest ? LS_ONLINE_LEAVE : LS_ONLINE_ACTIONS)
+    );
+}
+
+static void draw_online_choice (void) {
+    char game[sizeof(online_path) * 2];
+
+    online_game(game, sizeof(game));
+    ui_components_main_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, link_text(LS_ONLINE_CHOICE), game);
+    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, link_text(LS_ONLINE_CHOICE_ACTIONS));
+    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_RIGHT, VALIGN_TOP, link_text(LS_ONLINE_CHOICE_RIGHT));
 }
 
 static void process (menu_t *menu) {
@@ -755,6 +833,8 @@ static void process (menu_t *menu) {
         case STATE_RA_PASSWORD: process_ra_password(menu); break;
         case STATE_RA_LOGIN: process_ra_login(menu); break;
         case STATE_RA_LIST: process_ra_list(menu); break;
+        case STATE_ONLINE_CHOICE: process_online_choice(menu); break;
+        case STATE_ONLINE_CODE: process_online_code(menu); break;
         case STATE_ONLINE: process_online(menu); break;
     }
 }
@@ -784,6 +864,13 @@ static void draw (menu_t *menu, surface_t *d) {
         case STATE_RA_PASSWORD: draw_keyboard(link_text(LS_USER_LABEL), ra_user, link_text(LS_PASSWORD_LABEL), link_text(LS_LOG_IN)); break;
         case STATE_RA_LOGIN: draw_ra_login(); break;
         case STATE_RA_LIST: draw_ra_list(); break;
+        case STATE_ONLINE_CHOICE: draw_online_choice(); break;
+        case STATE_ONLINE_CODE: {
+            char game[sizeof(online_path) * 2];
+            online_game(game, sizeof(game));
+            draw_keyboard(link_text(LS_ONLINE_GAME_LABEL), game, link_text(LS_ONLINE_CODE_LABEL), link_text(LS_ONLINE_ENTER));
+            break;
+        }
         case STATE_ONLINE: draw_online(); break;
     }
 
@@ -799,9 +886,7 @@ void view_link_online (const char *path) {
 void view_link_init (menu_t *menu) {
     if (online_wanted) {
         online_wanted = false;
-        usb_comm_online_open(online_path);
-        set_state(STATE_ONLINE);
-        last_request_time = get_ticks_ms();
+        set_state(STATE_ONLINE_CHOICE);
         return;
     }
     set_state(STATE_STATUS);

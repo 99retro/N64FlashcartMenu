@@ -71,8 +71,10 @@ typedef struct {
     int progress;
     /** @brief Room code for players elsewhere; empty when the room is on this network only. */
     char code[8];
-    /** @brief Player names by player number, empty where there is nobody; "console" is this one. */
+    /** @brief Player names by player number, empty where there is nobody; "console" is the room's own. */
     char players[4][24];
+    /** @brief The game is known to work online: 1 yes, 0 not tried, -1 not looked up (yet, or an older Link). */
+    int known;
 } usb_comm_online_status_t;
 
 /** @brief How many achievements the SC64 Link sends per request. */
@@ -176,6 +178,17 @@ int usb_comm_link_request_count(void);
  * @param path The ROM on the storage, without the storage prefix ("/folder/game.z64").
  */
 void usb_comm_online_open(const char *path);
+
+/**
+ * @brief Ask the SC64 Link to join the online room of another console by its code.
+ *
+ * @param code The room code shown on the other console.
+ * @param path The same ROM on this storage, without the storage prefix.
+ */
+void usb_comm_online_join(const char *code, const char *path);
+
+/** @brief Start the game for everyone in the room this console opened. */
+void usb_comm_online_start(void);
 
 /** @brief Ask the SC64 Link for the state of its online room; the answer arrives through usb_comm_poll(). */
 void usb_comm_online_request(void);

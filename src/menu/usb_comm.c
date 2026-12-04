@@ -462,7 +462,7 @@ static void command_link_ra_items (menu_t *menu) {
  * The Link compares it with the revision of the menu image it holds to decide whether the
  * menu on the storage is out of date.
  */
-#define LINK_MENU_REVISION  "7"
+#define LINK_MENU_REVISION  "8"
 
 /**
  * @brief Tell the SC64 Link which commands this menu knows. Answer: "version <revision>".
@@ -743,7 +743,7 @@ static void command_launch (menu_t *menu) {
 /**
  * @brief Store the state of the online room sent by the SC64 Link dongle.
  *
- * Text after the command id: state|progress|code|player 1|player 2|player 3|player 4
+ * Text after the command id: state|progress|code|player 1|player 2|player 3|player 4|known
  *
  * @param menu Pointer to the menu structure.
  */
@@ -761,6 +761,8 @@ static void command_link_online (menu_t *menu) {
     for (int i = 0; i < 4; i++) {
         snprintf(online_status.players[i], sizeof(online_status.players[i]), "%s", next_field(&cursor, '|'));
     }
+    char *known = next_field(&cursor, '|');
+    online_status.known = ((known != NULL) && (*known != '\0')) ? atoi(known) : -1;
     online_status.valid = true;
 }
 
@@ -897,6 +899,19 @@ void usb_comm_online_open (const char *path) {
         online_status.valid = false;
         usb_write(DATATYPE_TEXT, buffer, length);
     }
+}
+
+void usb_comm_online_join (const char *code, const char *path) {
+    char buffer[320];
+    int length = snprintf(buffer, sizeof(buffer), "link-online-join\t%s\t%s", code, path);
+    if ((length > 0) && (length < (int)sizeof(buffer))) {
+        online_status.valid = false;
+        usb_write(DATATYPE_TEXT, buffer, length);
+    }
+}
+
+void usb_comm_online_start (void) {
+    usb_write(DATATYPE_TEXT, "link-online-start", 17);
 }
 
 void usb_comm_online_request (void) {
