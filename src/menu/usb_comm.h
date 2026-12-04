@@ -77,6 +77,35 @@ typedef struct {
     int known;
 } usb_comm_online_status_t;
 
+/** @brief Largest QR code the SC64 Link is asked for (version 8: 49 modules a side). */
+#define USB_COMM_QR_MAX     (49)
+
+/** @brief A QR code encoded by the SC64 Link, for the menu to draw. */
+typedef struct {
+    /** @brief The answer to the last request arrived. */
+    bool valid;
+    /** @brief Modules a side; 0 when the text did not fit. */
+    int size;
+    /** @brief The modules, row by row: a dark one is a 1, the first of a row the top bit. */
+    uint8_t rows[USB_COMM_QR_MAX][(USB_COMM_QR_MAX + 7) / 8];
+} usb_comm_qr_t;
+
+/** @brief The save copies in Google Drive on the SC64 Link, as it last reported them. */
+typedef struct {
+    /** @brief A report arrived since boot. */
+    bool valid;
+    /** @brief 0 not connected, 1 asking Google for a code, 2 the code is to be typed, 3 connected, 4 failed. */
+    int state;
+    /** @brief The code to type at Google's page, while the state is 2. */
+    char code[24];
+    /** @brief The address of that page. */
+    char address[80];
+    /** @brief The Google account connected, when the Link knows it. */
+    char account[80];
+    /** @brief When a copy last went up, as the Link writes it; empty when none did since it started. */
+    char last[24];
+} usb_comm_drive_status_t;
+
 /** @brief How many achievements the SC64 Link sends per request. */
 #define USB_COMM_RA_PAGE    (10)
 
@@ -171,6 +200,36 @@ int usb_comm_link_request_result(void);
  * @return Request count.
  */
 int usb_comm_link_request_count(void);
+
+/**
+ * @brief Ask the SC64 Link for the QR code of a text; the answer arrives through usb_comm_poll().
+ *
+ * @param text What the code says (an address).
+ */
+void usb_comm_qr_request(const char *text);
+
+/**
+ * @brief Get the QR code last sent by the SC64 Link.
+ *
+ * @return Pointer to the code; `valid` is false between a request and its answer.
+ */
+const usb_comm_qr_t *usb_comm_qr(void);
+
+/** @brief Ask the SC64 Link about its Google Drive connection; the answer arrives through usb_comm_poll(). */
+void usb_comm_drive_request(void);
+
+/** @brief Have the SC64 Link ask Google for a code to connect a Drive with. */
+void usb_comm_drive_connect(void);
+
+/** @brief Have the SC64 Link forget the Google account. */
+void usb_comm_drive_disconnect(void);
+
+/**
+ * @brief Get the Google Drive state last reported by the SC64 Link.
+ *
+ * @return Pointer to the state; `valid` is false until a report arrived.
+ */
+const usb_comm_drive_status_t *usb_comm_drive_status(void);
 
 /**
  * @brief Ask the SC64 Link to open an online room for a game.

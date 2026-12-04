@@ -33,6 +33,7 @@ typedef enum {
     STATE_RA_PASSWORD,
     STATE_RA_LOGIN,
     STATE_RA_LIST,
+    STATE_DRIVE,
     STATE_ONLINE_CHOICE,
     STATE_ONLINE_CODE,
     STATE_ONLINE,
@@ -62,6 +63,9 @@ static size_t typing_size;
 static int key_page;
 static int key_row;
 static int key_col;
+/** @brief What the QR code on the screen says, and when the Link was asked for it. */
+static char qr_text[128];
+static uint64_t qr_asked;
 /** @brief The game "play online" was asked for, and whether the view is to open on it. */
 static char online_path[256];
 static bool online_wanted;
@@ -91,6 +95,61 @@ static size_t append_text (char *buffer, size_t size, size_t length, const char 
     }
     buffer[length] = '\0';
     return length;
+}
+
+/**
+ * @brief Draw the QR code of a text, its top right corner at a point.
+ *
+ * The Link encodes it: asked once per text, and again after a few seconds without an answer.
+ * Until the answer is in nothing is drawn.
+ *
+ * @param text What the code says.
+ * @param right X of its right edge, light border included.
+ * @param top Y of its top edge.
+ */
+static void draw_qr (const char *text, int right, int top) {
+    const usb_comm_qr_t *qr = usb_comm_qr();
+
+    if (strcmp(qr_text, text) != 0) {
+        snprintf(qr_text, sizeof(qr_text), "%s", text);
+        usb_comm_qr_request(text);
+        qr_asked = get_ticks_ms();
+        return;
+    }
+    if (!qr->valid) {
+        if ((get_ticks_ms() - qr_asked) > 3000) {
+            usb_comm_qr_request(text);
+            qr_asked = get_ticks_ms();
+        }
+        return;
+    }
+    if (qr->size == 0) {
+        return;
+    }
+
+    int scale = (qr->size <= 33) ? 4 : 3;
+    int quiet = 3 * scale;
+    int side = qr->size * scale;
+    int x0 = right - quiet - side;
+    int y0 = top + quiet;
+
+    rdpq_mode_push();
+        rdpq_set_mode_fill(RGBA32(0xFF, 0xFF, 0xFF, 0xFF));
+        rdpq_fill_rectangle(x0 - quiet, top, right, top + side + (2 * quiet));
+        rdpq_set_mode_fill(RGBA32(0x00, 0x00, 0x00, 0xFF));
+        for (int y = 0; y < qr->size; y++) {
+            int start = -1;
+            for (int x = 0; x <= qr->size; x++) {           // dark modules in a row are one rectangle
+                bool dark = (x < qr->size) && ((qr->rows[y][x / 8] >> (7 - (x % 8))) & 1);
+                if (dark && (start < 0)) {
+                    start = x;
+                } else if (!dark && (start >= 0)) {
+                    rdpq_fill_rectangle(x0 + (start * scale), y0 + (y * scale), x0 + (x * scale), y0 + ((y + 1) * scale));
+                    start = -1;
+                }
+            }
+        }
+    rdpq_mode_pop();
 }
 
 static void set_state (link_state_t next_state) {
@@ -155,6 +214,9 @@ static void process_status (menu_t *menu) {
     } else if (menu->actions.options && usb_comm_link_status()->online) {
         sound_play_effect(SFX_ENTER);
         set_state(STATE_RA);
+    } else if (menu->actions.settings && usb_comm_link_status()->online) {
+        sound_play_effect(SFX_ENTER);
+        set_state(STATE_DRIVE);
     } else if (menu->actions.lz_context && usb_comm_link_status()->online) {
         // The Link keeps the language (its box over the game uses it too) and reports it back.
         sound_play_effect(SFX_SETTING);
@@ -431,6 +493,12 @@ static void draw_status (void) {
             link_text(LS_STATUS_ACTIONS_RIGHT),
             link_text(LS_LANGUAGE_NAME)
         );
+        if (link->address[0] != '\0') {                     // the web interface, for a phone's camera
+            char web[40];
+            snprintf(web, sizeof(web), "http://%s/", link->address);
+            ui_components_main_text_draw(STL_DEFAULT, ALIGN_RIGHT, VALIGN_TOP, "\n\n%s", link_text(LS_QR_WEB));
+            draw_qr(web, 600, 104);
+        }
     } else {
         ui_components_main_text_draw(
             STL_DEFAULT,
@@ -684,6 +752,70 @@ static void draw_ra_list (void) {
     );
 }
 
+/** @brief The save copies in Google Drive: A connects (a code to scan or type), Start disconnects. */
+static void process_drive (menu_t *menu) {
+    const usb_comm_drive_status_t *drive = usb_comm_drive_status();
+
+    if (menu->actions.back) {
+        sound_play_effect(SFX_EXIT);
+        set_state(STATE_STATUS);
+    } else if (menu->actions.enter && drive->valid && ((drive->state == 0) || (drive->state == 4))) {
+        sound_play_effect(SFX_ENTER);
+        usb_comm_drive_connect();
+        last_request_time = get_ticks_ms();
+    } else if (menu->actions.settings && drive->valid && (drive->state == 3)) {
+        sound_play_effect(SFX_SETTING);
+        usb_comm_drive_disconnect();
+        last_request_time = get_ticks_ms();
+    } else if ((get_ticks_ms() - last_request_time) >= LINK_POLL_PERIOD_MS) {
+        last_request_time = get_ticks_ms();
+        usb_comm_drive_request();
+    }
+}
+
+static void draw_drive (void) {
+    const usb_comm_drive_status_t *drive = usb_comm_drive_status();
+    char detail[360];
+    char shown_account[sizeof(drive->account) * 2];
+    const char *status = link_text(LS_DRIVE_ASKING);
+    char *left = link_text(LS_BACK);
+    char *right = "";
+
+    detail[0] = '\0';
+    append_text(shown_account, sizeof(shown_account), 0, drive->account);
+    if (!drive->valid) {
+        status = link_text(LS_LOADING);
+    } else if (drive->state == 2) {
+        // The page's address without the scheme, as it would be typed.
+        const char *address = strstr(drive->address, "://");
+        address = (address != NULL) ? (address + 3) : drive->address;
+        if (strncmp(address, "www.", 4) == 0) {
+            address += 4;
+        }
+        status = link_text(LS_DRIVE_WAITING);
+        snprintf(detail, sizeof(detail), link_text(LS_DRIVE_CODE), address, drive->code);
+    } else if (drive->state == 3) {
+        status = link_text(LS_DRIVE_ON);
+        snprintf(detail, sizeof(detail), link_text(LS_DRIVE_ON_NOTE),
+            (drive->account[0] != '\0') ? shown_account : "Google",
+            (drive->last[0] != '\0') ? drive->last : link_text(LS_NONE_YET));
+        right = link_text(LS_DRIVE_DISCONNECT);
+    } else if (drive->state != 1) {
+        status = link_text((drive->state == 4) ? LS_DRIVE_FAILED : LS_DRIVE_OFF);
+        snprintf(detail, sizeof(detail), "%s", link_text(LS_DRIVE_OFF_NOTE));
+        left = link_text(LS_DRIVE_CONNECT);
+    }
+
+    ui_components_main_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, link_text(LS_DRIVE), status, detail);
+    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, left);
+    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_RIGHT, VALIGN_TOP, right);
+    if (drive->valid && (drive->state == 2) && (drive->address[0] != '\0')) {
+        char scan[160];
+        snprintf(scan, sizeof(scan), "%s?user_code=%s", drive->address, drive->code);
+        draw_qr(scan, 600, 104);
+    }
+}
+
 /** @brief How many players the room has, as last reported. */
 static int online_players (void) {
     int count = 0;
@@ -805,6 +937,12 @@ static void draw_online (void) {
         game,
         status
     );
+    if (!online_guest && online->valid && (online->state == 3) && (online->code[0] != '\0')) {
+        // An invitation to pass on: the project's page, with the room's code.
+        char invitation[80];
+        snprintf(invitation, sizeof(invitation), "https://99retro.github.io/sc64-link/join.html#%s", online->code);
+        draw_qr(invitation, 600, 104);
+    }
     bool can_start = !online_guest && online->valid && (online->state == 3) && (online_players() > 1);
     ui_components_actions_bar_text_draw(
         STL_DEFAULT,
@@ -833,6 +971,7 @@ static void process (menu_t *menu) {
         case STATE_RA_PASSWORD: process_ra_password(menu); break;
         case STATE_RA_LOGIN: process_ra_login(menu); break;
         case STATE_RA_LIST: process_ra_list(menu); break;
+        case STATE_DRIVE: process_drive(menu); break;
         case STATE_ONLINE_CHOICE: process_online_choice(menu); break;
         case STATE_ONLINE_CODE: process_online_code(menu); break;
         case STATE_ONLINE: process_online(menu); break;
@@ -864,6 +1003,7 @@ static void draw (menu_t *menu, surface_t *d) {
         case STATE_RA_PASSWORD: draw_keyboard(link_text(LS_USER_LABEL), ra_user, link_text(LS_PASSWORD_LABEL), link_text(LS_LOG_IN)); break;
         case STATE_RA_LOGIN: draw_ra_login(); break;
         case STATE_RA_LIST: draw_ra_list(); break;
+        case STATE_DRIVE: draw_drive(); break;
         case STATE_ONLINE_CHOICE: draw_online_choice(); break;
         case STATE_ONLINE_CODE: {
             char game[sizeof(online_path) * 2];

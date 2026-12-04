@@ -39,6 +39,8 @@ static int link_network_count = -1;
 static int link_join_result = -1;
 static usb_comm_ra_status_t ra_status;
 static usb_comm_online_status_t online_status;
+static usb_comm_qr_t qr_code;
+static usb_comm_drive_status_t drive_status;
 static usb_comm_ra_item_t ra_items[USB_COMM_RA_PAGE];
 static int ra_item_count = -1;
 static int ra_item_first;
@@ -462,7 +464,7 @@ static void command_link_ra_items (menu_t *menu) {
  * The Link compares it with the revision of the menu image it holds to decide whether the
  * menu on the storage is out of date.
  */
-#define LINK_MENU_REVISION  "8"
+#define LINK_MENU_REVISION  "9"
 
 /**
  * @brief Tell the SC64 Link which commands this menu knows. Answer: "version <revision>".
@@ -741,6 +743,57 @@ static void command_launch (menu_t *menu) {
 }
 
 /**
+ * @brief Store a QR code sent by the SC64 Link dongle.
+ *
+ * Text after the command id: size|rows in hex, each row padded to whole bytes.
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_link_qr (menu_t *menu) {
+    static char buffer[1024];
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return;
+    }
+
+    char *cursor = buffer;
+    int size = atoi(next_field(&cursor, '|'));
+    int row_bytes = (size + 7) / 8;
+    memset(&qr_code, 0, sizeof(qr_code));
+    if ((size > 0) && (size <= USB_COMM_QR_MAX) && (cursor != NULL) && ((int)strlen(cursor) >= (size * row_bytes * 2))) {
+        for (int i = 0; i < (size * row_bytes); i++) {
+            char pair[3] = { cursor[i * 2], cursor[(i * 2) + 1], '\0' };
+            qr_code.rows[i / row_bytes][i % row_bytes] = (uint8_t)strtoul(pair, NULL, 16);
+        }
+        qr_code.size = size;
+    }
+    qr_code.valid = true;
+}
+
+/**
+ * @brief Store the Google Drive state sent by the SC64 Link dongle.
+ *
+ * Text after the command id: state|code|address|account|last
+ *
+ * @param menu Pointer to the menu structure.
+ */
+static void command_link_drive (menu_t *menu) {
+    char buffer[280];
+
+    if (usb_comm_read_string(buffer, sizeof(buffer), '\0')) {
+        return;
+    }
+
+    char *cursor = buffer;
+    drive_status.state = atoi(next_field(&cursor, '|'));
+    snprintf(drive_status.code, sizeof(drive_status.code), "%s", next_field(&cursor, '|'));
+    snprintf(drive_status.address, sizeof(drive_status.address), "%s", next_field(&cursor, '|'));
+    snprintf(drive_status.account, sizeof(drive_status.account), "%s", next_field(&cursor, '|'));
+    snprintf(drive_status.last, sizeof(drive_status.last), "%s", next_field(&cursor, '|'));
+    drive_status.valid = true;
+}
+
+/**
  * @brief Store the state of the online room sent by the SC64 Link dongle.
  *
  * Text after the command id: state|progress|code|player 1|player 2|player 3|player 4|known
@@ -777,6 +830,8 @@ static usb_comm_command_t commands[] = {
     { .id = "fs-mv", .op = command_fs_mv },
     { .id = "launch", .op = command_launch },
     { .id = "link-online", .op = command_link_online },
+    { .id = "link-qr", .op = command_link_qr },
+    { .id = "link-drive", .op = command_link_drive },
     { .id = "link-ra", .op = command_link_ra },
     { .id = "link-ra-items", .op = command_link_ra_items },
     { .id = "link-networks", .op = command_link_networks },
@@ -890,6 +945,35 @@ void usb_comm_link_join (const char *network, const char *password) {
 
 int usb_comm_link_join_result (void) {
     return link_join_result;
+}
+
+void usb_comm_qr_request (const char *text) {
+    char buffer[200];
+    int length = snprintf(buffer, sizeof(buffer), "link-qr\t%s", text);
+    if ((length > 0) && (length < (int)sizeof(buffer))) {
+        qr_code.valid = false;
+        usb_write(DATATYPE_TEXT, buffer, length);
+    }
+}
+
+const usb_comm_qr_t *usb_comm_qr (void) {
+    return &qr_code;
+}
+
+void usb_comm_drive_request (void) {
+    usb_write(DATATYPE_TEXT, "link-drive?", 11);
+}
+
+void usb_comm_drive_connect (void) {
+    usb_write(DATATYPE_TEXT, "link-drive-connect", 18);
+}
+
+void usb_comm_drive_disconnect (void) {
+    usb_write(DATATYPE_TEXT, "link-drive-disconnect", 21);
+}
+
+const usb_comm_drive_status_t *usb_comm_drive_status (void) {
+    return &drive_status;
 }
 
 void usb_comm_online_open (const char *path) {
