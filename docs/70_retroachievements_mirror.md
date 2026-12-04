@@ -3,7 +3,7 @@
 > [!WARNING]
 > **EXPERIMENTAL.** Runs on a real console with Mario Kart 64; other games are untested.
 
-Lets a bridge on the cart's USB port ([SC64 Link](https://github.com/hudsonbrendon/sc64-link))
+Lets a bridge on the cart's USB port ([SC64 Link](https://github.com/99retro/sc64-link))
 evaluate RetroAchievements against a game running on a **real N64**. The N64's RDRAM is not
 visible on the cartridge bus, so the menu installs a tiny agent that copies the RAM ranges the
 achievement set reads into the cart's SDRAM, where the bridge reads them over USB.
